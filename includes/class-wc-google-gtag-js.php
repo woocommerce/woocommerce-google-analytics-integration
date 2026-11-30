@@ -113,6 +113,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 
 		return $fragments;
 	}
+
 	/**
 	 * Register manager and tracker scripts.
 	 * Call early so other extensions could add inline data to it.

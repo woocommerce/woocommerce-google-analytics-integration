@@ -364,9 +364,16 @@ export function classicTracking(
 			);
 			return;
 		}
-		getEventHandler( 'remove_from_cart' )( {
-			product: getProductFromID( productID, products, cartSnapshot ),
-		} );
+		const row = element.target?.closest?.( classicCartItemSelector );
+		const removedProduct = row
+			? getProductFromCartItemRow( row, productID )
+			: getProductFromID( productID, products, cartSnapshot );
+
+		if ( ! removedProduct ) {
+			return;
+		}
+
+		getEventHandler( 'remove_from_cart' )( { product: removedProduct } );
 	}
 
 	function getCartItemKeyFromRow( item ) {

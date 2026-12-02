@@ -8,7 +8,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-analytics.php#L289](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-analytics.php#L289)
+- [class-wc-google-analytics.php#L289](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-analytics.php#L289)
 
 ## woocommerce_ga_gtag_config
 
@@ -16,7 +16,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L454](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L454)
+- [class-wc-google-gtag-js.php#L454](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L454)
 
 ## woocommerce_ga_gtag_consent_modes
 
@@ -24,7 +24,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L730](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L730)
+- [class-wc-google-gtag-js.php#L730](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L730)
 
 ## woocommerce_ga_max_product_list_items
 
@@ -32,7 +32,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-abstract-google-analytics-js.php#L106](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-abstract-google-analytics-js.php#L106)
+- [class-wc-abstract-google-analytics-js.php#L106](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-abstract-google-analytics-js.php#L106)
 
 ## woocommerce_ga_order_id
 
@@ -40,7 +40,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-abstract-google-analytics-js.php#L638](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-abstract-google-analytics-js.php#L638)
+- [class-wc-abstract-google-analytics-js.php#L638](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-abstract-google-analytics-js.php#L638)
 
 ## woocommerce_ga_order_page_allowed_url_params
 
@@ -48,7 +48,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L590](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L590)
+- [class-wc-google-gtag-js.php#L590](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L590)
 
 ## woocommerce_ga_product_identifier
 
@@ -56,7 +56,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-abstract-google-analytics-js.php#L242](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-abstract-google-analytics-js.php#L242)
+- [class-wc-abstract-google-analytics-js.php#L242](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-abstract-google-analytics-js.php#L242)
 
 ## woocommerce_ga_redacted_url_params
 
@@ -64,7 +64,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L517](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L517)
+- [class-wc-google-gtag-js.php#L517](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L517)
 
 ## woocommerce_ga_url_redaction_enabled
 
@@ -72,7 +72,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L607](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L607)
+- [class-wc-google-gtag-js.php#L607](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L607)
 
 ## woocommerce_gtag_snippet
 
@@ -80,7 +80,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L242](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L242)
+- [class-wc-google-gtag-js.php#L242](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L242)
 
 ## woocommerce_gtag_tracker_variable
 
@@ -88,7 +88,7 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [class-wc-google-gtag-js.php#L444](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/includes/class-wc-google-gtag-js.php#L444)
+- [class-wc-google-gtag-js.php#L444](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/includes/class-wc-google-gtag-js.php#L444)
 
 ## plugin_locale
 
@@ -96,5 +96,5 @@ A list of hooks, e.g. `actions` and `filters`, that are defined or used in this 
 
 **Used in**:
 
-- [woocommerce-google-analytics-integration.php#L146](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5037db76876612fc5e807681eff1147af1bd6cd7/woocommerce-google-analytics-integration.php#L146)
+- [woocommerce-google-analytics-integration.php#L146](https://github.com/woocommerce/woocommerce-google-analytics-integration/blob/5ff00d1d9fe988e971ea09de77c2bbb933e5f067/woocommerce-google-analytics-integration.php#L146)
 

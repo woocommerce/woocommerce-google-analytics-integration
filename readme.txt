@@ -64,14 +64,4 @@ Duplicate Google Analytics code causes a conflict in tracking. Remove any other 
 * Fix - Send `add_to_cart` once, not twice, when "Redirect to the cart page after successful addition" is off.
 * Fix - Stop sending the purchase event for failed and cancelled orders, so a later successful payment for the same order is still tracked.
 
-= 2.4.3 - 2026-10-12 =
-* Fix - Report the catalog price of Composite Products instead of 0 in `view_item`, `view_item_list`, `select_content` and `add_to_cart` events.
-* Update - Bump the minimum required WooCommerce version to 11.1 and the compatibility version to 11.2.
-
-= 2.4.2 - 2026-09-08 =
-* Declare compatibility with WooCommerce 11.1.0.
-* Dev - Pin GitHub Actions and their nested dependencies to immutable commit SHAs.
-* Fix - Strip the order key and other sensitive query parameters from the page URL and referrer sent to Google Analytics, and send an explicit denied consent state for undecided visitors on opt-in sites.
-* Update GitHub Action references.
-
 [See changelog for all versions](https://raw.githubusercontent.com/woocommerce/woocommerce-google-analytics-integration/trunk/changelog.txt).

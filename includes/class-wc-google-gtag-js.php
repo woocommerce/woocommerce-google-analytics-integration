@@ -72,7 +72,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/**
 	 * Render the current classic checkout cart data.
 	 *
-	 * @since x.x.x
+	 * @since 2.5.0
 	 * @return void
 	 */
 	public function render_checkout_cart_data(): void {
@@ -87,7 +87,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/**
 	 * Build the checkout cart data fragment.
 	 *
-	 * @since x.x.x
+	 * @since 2.5.0
 	 * @return string
 	 */
 	private function get_checkout_cart_fragment(): string {
@@ -100,7 +100,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/**
 	 * Refresh tracking data after classic checkout updates.
 	 *
-	 * @since x.x.x
+	 * @since 2.5.0
 	 * @param array $fragments Checkout fragments.
 	 * @return array
 	 */
@@ -375,7 +375,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 *
 	 * The Cart block doesn't run the classic cart hooks, so this checks the page instead.
 	 *
-	 * @since x.x.x
+	 * @since 2.5.0
 	 *
 	 * @return void
 	 */

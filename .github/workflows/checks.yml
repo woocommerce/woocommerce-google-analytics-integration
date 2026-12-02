@@ -108,6 +108,9 @@ jobs:
             trademarked_term
             plugin_header_tested_up_to_not_allowed
 
+      - name: Check that the plugin was active during Plugin Check
+        run: wp-env run cli wp plugin is-active woocommerce-google-analytics-integration
+
   # The PHP unit and E2E tests run on every pull request, like PHPStan: a new
   # WordPress or WooCommerce release can break them without a change here.
   php-unit-tests:

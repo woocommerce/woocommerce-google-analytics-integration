@@ -3,16 +3,16 @@
 = 2.5.0 - 2026-12-02 =
 * Add - Send the `view_cart` event when the cart page is viewed, with a setting to turn it off.
 * Fix - Block checkout events no longer count Product Bundles, Composite Products or Mix and Match items twice in the event value.
-* Fix - Keep cart events right after coupons and removals.
 * Fix - Keep coupon and discounted cart values up to date in classic checkout shipping and payment events.
 * Fix - Report `add_to_cart` from block product grid buttons only once the store accepts the add, so refused adds are no longer counted.
 * Fix - Report decimal quantities (for example 0.5 kg) correctly in add to cart and remove from cart events.
+* Fix - Send the unit price, not the line total, as the item price in cart and checkout events, and send the coupon on classic checkout events.
+
+= 2.4.5 - 2026-11-24 =
+* Fix - Keep cart events right after coupons and removals.
 * Fix - Send `add_to_cart` once, not twice, for a click on the "Add to cart" button of a block product grid.
-* Fix - Send `add_to_cart` once, not twice, when "Redirect to the cart page after successful addition" is off.
 * Fix - Send add_shipping_info on classic checkouts with one shipping method.
 * Fix - Send the right product, price and quantity for repeated adds and page-read prices.
-* Fix - Send the unit price, not the line total, as the item price in cart and checkout events, and send the coupon on classic checkout events.
-* Fix - Stop sending the purchase event for failed and cancelled orders, so a later successful payment for the same order is still tracked.
 * Fix - Trim spaces around the tracking ID.
 * Update - Bump the minimum required WooCommerce version to 11.2 and the compatibility version to 11.3.
 

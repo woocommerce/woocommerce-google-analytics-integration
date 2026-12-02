@@ -12,7 +12,8 @@
 		"."
 	],
 	"mappings": {
-		"wp-cli.yml": "./tests/e2e/config/wp-cli.yml"
+		"wp-cli.yml": "./tests/e2e/config/wp-cli.yml",
+		"wp-content/mu-plugins/wp-cli-3-compat.php": "./tests/e2e/config/wp-cli-3-compat.php"
 	},
 	"lifecycleScripts": {
 		"afterStart": "WP_ENV_CONFIG_FILE=.wp-env.test.json ./tests/e2e/bin/test-env-setup.sh",

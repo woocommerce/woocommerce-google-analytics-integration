@@ -154,17 +154,25 @@ test.describe( 'GTag events on block pages', () => {
 			await serverAnswer;
 		}
 
-		// Time for the interceptor to send its events, and for gtag to pass them on.
-		await page.waitForTimeout( 1000 );
+		const getPushedItems = () =>
+			page.evaluate( () =>
+				Array.from( window.dataLayer )
+					.filter(
+						( entry ) =>
+							entry[ 0 ] === 'event' &&
+							entry[ 1 ] === 'add_to_cart'
+					)
+					.map( ( entry ) => entry[ 2 ].items[ 0 ] )
+			);
 
-		const pushedItems = await page.evaluate( () =>
-			Array.from( window.dataLayer )
-				.filter(
-					( entry ) =>
-						entry[ 0 ] === 'event' && entry[ 1 ] === 'add_to_cart'
-				)
-				.map( ( entry ) => entry[ 2 ].items[ 0 ] )
-		);
+		// The interceptor sends its events after it has read the Store API answer.
+		await expect
+			.poll( async () => ( await getPushedItems() ).length, {
+				timeout: 10000,
+			} )
+			.toBeGreaterThanOrEqual( 2 );
+
+		const pushedItems = await getPushedItems();
 		expect( pushedItems ).toHaveLength( 2 );
 		pushedItems.forEach( ( item ) =>
 			expect( item ).toMatchObject( {

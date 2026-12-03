@@ -31,7 +31,7 @@ let addPaymentInfoTracked = false;
  * short-circuit but short enough that a deliberate second add of the same
  * product is not swallowed.
  */
-const recentlyAdded = new Set();
+const recentlyAdded = [];
 const DEDUP_WINDOW = 200;
 let addItemStoreApiTrackingStarted = false;
 let storeApiEventHandler = null;
@@ -81,17 +81,41 @@ const getAddDedupTokens = ( product ) => {
 	return tokens;
 };
 
-const markRecentlyAdded = ( product ) => {
-	getAddDedupTokens( product ).forEach( ( token ) => {
-		recentlyAdded.add( token );
-		setTimeout( () => recentlyAdded.delete( token ), DEDUP_WINDOW );
-	} );
+const markRecentlyAdded = ( product, source ) => {
+	const tokens = getAddDedupTokens( product );
+
+	if ( ! tokens.length ) {
+		return;
+	}
+
+	const entry = { tokens, source };
+	recentlyAdded.push( entry );
+
+	setTimeout( () => {
+		const index = recentlyAdded.indexOf( entry );
+
+		if ( index !== -1 ) {
+			recentlyAdded.splice( index, 1 );
+		}
+	}, DEDUP_WINDOW );
 };
 
-const wasRecentlyAdded = ( product ) =>
-	getAddDedupTokens( product ).some( ( token ) =>
-		recentlyAdded.has( token )
+const wasRecentlyAdded = ( product, source ) => {
+	const tokens = getAddDedupTokens( product );
+
+	const index = recentlyAdded.findIndex(
+		( entry ) =>
+			entry.source !== source &&
+			entry.tokens.some( ( token ) => tokens.includes( token ) )
 	);
+
+	if ( index === -1 ) {
+		return false;
+	}
+
+	recentlyAdded.splice( index, 1 );
+	return true;
+};
 
 let viewedProductListener = null;
 
@@ -408,11 +432,11 @@ const trackStoreApiAddToCart = ( getEventHandler ) => {
 					}
 
 					setTimeout( () => {
-						if ( wasRecentlyAdded( product ) ) {
+						if ( wasRecentlyAdded( product, 'store-api' ) ) {
 							return;
 						}
 
-						markRecentlyAdded( product );
+						markRecentlyAdded( product, 'store-api' );
 						storeApiEventHandler( eventName, {
 							product: {
 								...withPageProductCategories( product ),
@@ -675,11 +699,11 @@ export const blocksTracking = ( getEventHandler ) => {
 			try {
 				const product = data?.product;
 
-				if ( wasRecentlyAdded( product ) ) {
+				if ( wasRecentlyAdded( product, 'hook' ) ) {
 					return;
 				}
 
-				markRecentlyAdded( product );
+				markRecentlyAdded( product, 'hook' );
 				safeTrackEvent( getEventHandler, 'add_to_cart', { product } );
 			} catch ( error ) {
 				warnTrackingError(
@@ -736,7 +760,9 @@ export const blocksTracking = ( getEventHandler ) => {
 				normalizedProductId,
 				[],
 				null
-			) ?? { id: normalizedProductId };
+			) ?? {
+				id: normalizedProductId,
+			};
 			safeTrackEvent( getEventHandler, 'select_content', {
 				product,
 			} );

@@ -285,3 +285,24 @@ test( 'an add of a product the page has no data for is sent with no category', a
 		fromStoreApiWithoutPageData( product ),
 	] );
 } );
+
+test( 'two rapid adds of the same product both send add_to_cart', async ( t ) => {
+	mockTime( t );
+	const product = newProduct();
+	const click = showGrid( [ product ] );
+
+	click( product );
+	await serverAnswers( product, 1 );
+	wait( t, 30 );
+
+	click( product );
+	await serverAnswers( product, 2 );
+	wait( t, 30 );
+
+	assert.deepStrictEqual( addToCartItems(), [
+		fromStoreApi( product ),
+		fromStoreApi( product ),
+	] );
+
+	wait( t, 200 );
+} );

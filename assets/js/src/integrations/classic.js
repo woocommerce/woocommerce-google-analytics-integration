@@ -375,6 +375,20 @@ export function classicTracking(
 			removedProduct = cartSnapshot?.items?.find(
 				( { key } ) => key === cartItemKey
 			);
+
+			if ( ! removedProduct ) {
+				const hasMatchingCartLine = cartSnapshot?.items?.some(
+					( { id } ) => String( id ) === String( productID )
+				);
+
+				if ( ! hasMatchingCartLine ) {
+					removedProduct = getProductFromID(
+						productID,
+						products,
+						cartSnapshot
+					);
+				}
+			}
 		} else {
 			removedProduct = getProductFromID(
 				productID,
@@ -391,7 +405,9 @@ export function classicTracking(
 	}
 
 	function getCartItemKeyFromRow( item ) {
-		const inputName = item.querySelector( 'input.qty' )?.name;
+		const inputName =
+			item.querySelector( 'input.qty' )?.name ??
+			item.querySelector( 'input[name^="cart["][name$="][qty]"]' )?.name;
 		return inputName?.match( /^cart\[([^\]]+)\]\[qty]$/ )?.[ 1 ];
 	}
 

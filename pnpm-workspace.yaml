@@ -19,6 +19,9 @@ overrides:
   'schema-utils>ajv': ^8.18.0
   # sockjs 0.3.24 (latest) allows only websocket-driver ^0.7.4.
   'sockjs>websocket-driver': ^0.8.3
+  # @php-wasm packages (via @wordpress/env) pin ws to an exact 8.21.0.
+  '@php-wasm/node>ws': ^8.23.1
+  '@php-wasm/xdebug-bridge>ws': ^8.23.1
 
 # Supply chain security: block packages published less than 24 hours ago.
 minimumReleaseAge: 1440

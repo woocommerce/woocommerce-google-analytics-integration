@@ -17,6 +17,8 @@ overrides:
   '@typescript-eslint/typescript-estree>minimatch': ^9.0.7
   serialize-javascript: ^7.1.3
   'schema-utils>ajv': ^8.18.0
+  # sockjs 0.3.24 (latest) allows only websocket-driver ^0.7.4.
+  'sockjs>websocket-driver': ^0.8.3
 
 # Supply chain security: block packages published less than 24 hours ago.
 minimumReleaseAge: 1440

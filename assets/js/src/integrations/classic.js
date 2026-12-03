@@ -365,9 +365,23 @@ export function classicTracking(
 			return;
 		}
 		const row = element.target?.closest?.( classicCartItemSelector );
-		const removedProduct = row
-			? getProductFromCartItemRow( row, productID )
-			: getProductFromID( productID, products, cartSnapshot );
+		const cartItemKey = element.target?.dataset?.cart_item_key;
+
+		let removedProduct;
+
+		if ( row ) {
+			removedProduct = getProductFromCartItemRow( row, productID );
+		} else if ( cartItemKey ) {
+			removedProduct = cartSnapshot?.items?.find(
+				( { key } ) => key === cartItemKey
+			);
+		} else {
+			removedProduct = getProductFromID(
+				productID,
+				products,
+				cartSnapshot
+			);
+		}
 
 		if ( ! removedProduct ) {
 			return;

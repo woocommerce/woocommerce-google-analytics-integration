@@ -3,11 +3,25 @@
  * from the classic WooCommerce cart.
  */
 
-const { test } = require( 'node:test' );
+const { test, beforeEach } = require( 'node:test' );
 const assert = require( 'node:assert' );
 const loadSource = require( './helpers/load-source' );
 
 const { classicTracking } = loadSource( 'integrations/classic.js' );
+beforeEach( () => {
+	globalThis.window = {
+		ga4w: { settings: {} },
+	};
+
+	globalThis.document = {
+		body: {
+			addEventListener() {},
+			removeEventListener() {},
+		},
+		querySelector: () => null,
+		querySelectorAll: () => [],
+	};
+} );
 
 test( 'removing a variation tracks the correct cart item', () => {
 	const sent = [];
@@ -56,19 +70,8 @@ test( 'removing a variation tracks the correct cart item', () => {
 		},
 	};
 
-	globalThis.window = {
-		ga4w: { settings: {} },
-	};
-
-	globalThis.document = {
-		body: {
-			addEventListener() {},
-			removeEventListener() {},
-		},
-		querySelector: () => null,
-		querySelectorAll: ( selector ) =>
-			selector.includes( '.remove[data-product_id]' ) ? [ button ] : [],
-	};
+	document.querySelectorAll = ( selector ) =>
+		selector.includes( '.remove[data-product_id]' ) ? [ button ] : [];
 
 	const getEventHandler = ( eventName ) => ( data ) => {
 		if ( eventName === 'remove_from_cart' ) {
@@ -123,21 +126,8 @@ for ( const mode of [ 'classic cart', 'mini-cart' ] ) {
 			},
 		};
 
-		globalThis.window = {
-			ga4w: { settings: {} },
-		};
-
-		globalThis.document = {
-			body: {
-				addEventListener() {},
-				removeEventListener() {},
-			},
-			querySelector: () => null,
-			querySelectorAll: ( selector ) =>
-				selector.includes( '.remove[data-product_id]' )
-					? [ button ]
-					: [],
-		};
+		document.querySelectorAll = ( selector ) =>
+			selector.includes( '.remove[data-product_id]' ) ? [ button ] : [];
 
 		const getEventHandler = ( eventName ) => ( data ) => {
 			if ( eventName === 'remove_from_cart' ) {
@@ -162,3 +152,49 @@ for ( const mode of [ 'classic cart', 'mini-cart' ] ) {
 		assert.deepStrictEqual( sent, [ product ] );
 	} );
 }
+
+test( 'removing a variation from the mini-cart tracks the correct item', () => {
+	const sent = [];
+
+	const red = {
+		id: 17,
+		key: 'red-key',
+		name: 'Analytics Test T-Shirt',
+		variation: 'color: Red',
+		quantity: 1,
+		prices: { price: 50000, currency_minor_unit: 2 },
+		totals: { line_total: 50000 },
+	};
+
+	const blue = {
+		...red,
+		key: 'blue-key',
+		variation: 'color: Blue',
+		quantity: 2,
+		prices: { price: 70000, currency_minor_unit: 2 },
+		totals: { line_total: 140000 },
+	};
+
+	const button = {
+		dataset: {
+			product_id: '17',
+			cart_item_key: 'blue-key',
+		},
+		closest: () => null,
+	};
+
+	const getEventHandler = ( eventName ) => ( data ) => {
+		if ( eventName === 'remove_from_cart' ) {
+			sent.push( data.product );
+		}
+	};
+
+	classicTracking( getEventHandler, {
+		cart: { items: [ red, blue ] },
+		products: [],
+	} );
+
+	document.body.onremoved_from_cart( null, {}, '', [ button ] );
+
+	assert.deepStrictEqual( sent, [ blue ] );
+} );

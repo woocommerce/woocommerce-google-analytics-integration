@@ -25,11 +25,12 @@ let addShippingInfoTracked = false;
 let addPaymentInfoTracked = false;
 
 /*
- * Track recently dispatched add_to_cart events so the cart-add-item hook and
- * the fetch interceptor don't both fire for the same Store API add. Entries
- * auto-expire after 200ms, which is long enough for the second code path to
- * short-circuit but short enough that a deliberate second add of the same
- * product is not swallowed.
+ * Prevent duplicate add_to_cart events when the WooCommerce hook and
+ * Store API interceptor report the same product addition.
+ *
+ * Entries expire after 200ms. Only matching events from different
+ * sources are deduplicated, so legitimate repeated additions from
+ * the same source are tracked separately.
  */
 const recentlyAdded = [];
 const DEDUP_WINDOW = 200;

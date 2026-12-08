@@ -13,7 +13,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare PHP
-        uses: woocommerce/grow/prepare-php@46efe0b1b6f29cbd79ba37289fb89739420a42e7 # actions-v3.1.0
+        uses: woocommerce/grow/prepare-php@a05e9bb37cd2886038801a164956240705b1942d # actions-v4.0.0
         with:
           php-version: 7.4
           tools: cs2pr

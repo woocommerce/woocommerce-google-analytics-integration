@@ -26,7 +26,7 @@ jobs:
         # This generates the documentation string. The `id` property is used to reference the output in the next step.
       - name: Generate hook documentation
         id: generate-hook-docs
-        uses: woocommerce/grow/hook-documentation@46efe0b1b6f29cbd79ba37289fb89739420a42e7 # actions-v3.1.0
+        uses: woocommerce/grow/hook-documentation@a05e9bb37cd2886038801a164956240705b1942d # actions-v4.0.0
         with:
           source-directories: includes/,woocommerce-google-analytics-integration.php
 

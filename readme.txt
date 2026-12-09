@@ -64,12 +64,4 @@ Duplicate Google Analytics code causes a conflict in tracking. Remove any other 
 * Fix - Trim spaces around the tracking ID.
 * Update - Bump the minimum required WooCommerce version to 11.2 and the compatibility version to 11.3.
 
-= 2.4.4 - 2026-10-20 =
-* Dev - Add shared npm scripts, a pre-commit hook, Dependabot for GitHub Actions and a Node 24 pin.
-* Dev - Declare GPL-3.0-or-later in package metadata to match the plugin header.
-* Dev - Require yoast/phpunit-polyfills 1.1.5 or newer for PHP 8.5.
-* Dev - Run the JavaScript unit tests in CI and update the README.
-* Fix - Send `add_to_cart` once, not twice, when "Redirect to the cart page after successful addition" is off.
-* Fix - Stop sending the purchase event for failed and cancelled orders, so a later successful payment for the same order is still tracked.
-
 [See changelog for all versions](https://raw.githubusercontent.com/woocommerce/woocommerce-google-analytics-integration/trunk/changelog.txt).

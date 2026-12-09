@@ -48,6 +48,14 @@ Duplicate Google Analytics code causes a conflict in tracking. Remove any other 
 
 == Changelog ==
 
+= 2.5.1 - 2026-12-09 =
+* Dev - Keep Plugin Check and the dev site working with WP-CLI 3.
+* Dev - Update dev dependencies to patch security advisories in cross-spawn, websocket-driver, ws and http-proxy-middleware.
+* Fix - Track rapid repeated add-to-cart actions in block product grids without duplicate events.
+* Fix - Track the correct product variation when removing items from the classic cart or mini-cart.
+* Tweak - WordPress 7.2 compatibility.
+* Update - Require WordPress 7.1+.
+
 = 2.5.0 - 2026-12-02 =
 * Add - Send the `view_cart` event when the cart page is viewed, with a setting to turn it off.
 * Fix - Block checkout events no longer count Product Bundles, Composite Products or Mix and Match items twice in the event value.

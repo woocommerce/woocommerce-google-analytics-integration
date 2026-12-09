@@ -114,7 +114,7 @@ jobs:
           branch: ${{ needs.validate.outputs.ref_name }}
           commit: ${{ needs.validate.outputs.sha }}
           version: ${{ inputs.version }}
-          node_version: '24'
+          node_version: '26'
           npm_version: '11'
           simulate: true
           wporg_release: true
@@ -170,7 +170,7 @@ jobs:
           branch: ${{ needs.validate.outputs.ref_name }}
           commit: ${{ needs.validate.outputs.sha }}
           version: ${{ inputs.version }}
-          node_version: '24'
+          node_version: '26'
           npm_version: '11'
           simulate: false
           wporg_release: ${{ inputs.deploy_wporg }}

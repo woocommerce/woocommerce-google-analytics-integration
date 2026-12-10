@@ -13,7 +13,7 @@ Stack: PHP with no production Composer dependencies, JavaScript built with `@wor
 | Everything CI checks without a database | `pnpm run qa` |
 | Tests | `pnpm run test:php`, `pnpm run test:js`, `pnpm run test:e2e` |
 
-- Setup: enable Corepack (`corepack enable`) or install pnpm 11, then `pnpm install`, `composer install` (dev tools only: PHPCS, PHPStan, PHPUnit). Use the Node version in `.nvmrc` (`nvm use`).
+- Setup: install pnpm 11 (`npm install -g pnpm@11`; Node 26 no longer includes Corepack), then `pnpm install`, `composer install` (dev tools only: PHPCS, PHPStan, PHPUnit). Use the Node version in `.nvmrc` (`nvm use`).
 - Build: `pnpm run dev` (unminified), `pnpm run start` (watch), `pnpm run build` (production bundle, `.pot` file and plugin zip).
 - The dev site runs at `http://localhost:8888`. `env:start`/`env:stop` are aliases for `wp-env:dev:up`/`wp-env:dev:down`.
 - `test:php` and `test:e2e` run in a separate test site: `pnpm run wp-env:up`, `http://localhost:8889`, `admin`/`password`. See the `running-tests` skill.

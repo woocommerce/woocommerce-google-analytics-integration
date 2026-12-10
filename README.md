@@ -13,7 +13,7 @@ Will be required for WooCommerce shops using the integration from WooCommerce 2.
 
 ## Scripts
 
-Google Analytics for WooCommerce uses package.json scripts, run with pnpm, for task management utilities. Enable Corepack (`corepack enable`) or install pnpm 11, then run `pnpm install`.
+Google Analytics for WooCommerce uses package.json scripts, run with pnpm, for task management utilities. Install pnpm 11 (`npm install -g pnpm@11`; Node 26 no longer includes Corepack), then run `pnpm install`.
 
 `pnpm run build` - Runs the tasks necessary for a release: builds the production JavaScript bundle, generates the language file, and packages the plugin zip.
 

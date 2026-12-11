@@ -22,6 +22,8 @@ overrides:
   # @php-wasm packages (via @wordpress/env) pin ws to an exact 8.21.0.
   '@php-wasm/node>ws': ^8.23.1
   '@php-wasm/xdebug-bridge>ws': ^8.23.1
+  # css-select 5 (via svgo) allows only css-what ^6.1.0.
+  'css-what@<8.1.0': ^8.1.0
 
 # Supply chain security: block packages published less than 24 hours ago.
 minimumReleaseAge: 1440

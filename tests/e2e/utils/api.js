@@ -3,11 +3,6 @@
  */
 
 /**
- * External dependencies
- */
-const axios = require( 'axios' ).default;
-
-/**
  * Internal dependencies
  */
 const config = require( '../config/default.json' );
@@ -18,15 +13,43 @@ export function api( version ) {
 		'utf8'
 	).toString( 'base64' );
 
-	return axios.create( {
-		baseURL: `${ process.env.WP_BASE_URL || config.url }wp-json/${
-			version ?? 'wc/v3'
-		}/`,
-		headers: {
-			'Content-Type': 'application/json',
-			Authorization: `Basic ${ token }`,
-		},
-	} );
+	const baseURL = `${ process.env.WP_BASE_URL || config.url }wp-json/${
+		version ?? 'wc/v3'
+	}/`;
+
+	// Resolves to `{ data }` and rejects on a non-2xx status, like axios did.
+	const request = async ( method, path, data, { params } = {} ) => {
+		const url = new URL( path, baseURL );
+		for ( const [ key, value ] of Object.entries( params ?? {} ) ) {
+			url.searchParams.append( key, value );
+		}
+
+		const response = await fetch( url, {
+			method,
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Basic ${ token }`,
+			},
+			body: data === undefined ? undefined : JSON.stringify( data ),
+		} );
+		const body = await response.text();
+
+		if ( ! response.ok ) {
+			throw new Error(
+				`${ method } ${ url } failed with status ${ response.status }: ${ body }`
+			);
+		}
+
+		return { data: body ? JSON.parse( body ) : null };
+	};
+
+	return {
+		get: ( path ) => request( 'GET', path ),
+		post: ( path, data ) => request( 'POST', path, data ),
+		put: ( path, data ) => request( 'PUT', path, data ),
+		delete: ( path, options ) =>
+			request( 'DELETE', path, undefined, options ),
+	};
 }
 
 export function apiWP() {

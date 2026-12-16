@@ -22,7 +22,6 @@
     "eslint": "^9.39.5",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
-    "node-wp-i18n": "~1.2.8",
     "prettier": "npm:wp-prettier@^3.9.6"
   },
   "assets": {
@@ -34,7 +33,6 @@
   "scripts": {
     "dev": "NODE_ENV=development wp-scripts build",
     "start": "wp-scripts start",
-    "makepot": "wpi18n makepot --domain-path languages --pot-file $npm_package_name.pot --type plugin --main-file $npm_package_name.php --exclude node_modules,tests,docs,assets/js/src",
     "lint": "pnpm run lint:php && pnpm run lint:php:deprecations && pnpm run lint:phpstan && pnpm run lint:js",
     "lint:js": "eslint . --max-warnings 0",
     "lint:php": "vendor/bin/phpcs",
@@ -47,7 +45,7 @@
     "qa": "pnpm run lint && pnpm run test:js",
     "archive": "composer archive --file=$npm_package_name --format=zip",
     "postarchive": "rm -rf $npm_package_name && unzip $npm_package_name.zip -d $npm_package_name && rm $npm_package_name.zip && zip -r $npm_package_name.zip $npm_package_name && rm -rf $npm_package_name",
-    "build": "NODE_ENV=production wp-scripts build && pnpm run makepot &&  pnpm run archive",
+    "build": "NODE_ENV=production wp-scripts build && pnpm run archive",
     "prebuild": "rm -rf ./vendor",
     "pretest:e2e": "wp-env run cli --config=.wp-env.test.json -- bash -c ': > /var/www/html/wp-content/debug.log'",
     "test:e2e": "playwright test --config=tests/e2e/config/playwright.config.js",

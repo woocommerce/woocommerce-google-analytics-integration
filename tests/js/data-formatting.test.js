@@ -572,3 +572,37 @@ test( 'add_to_cart and remove_from_cart send no items without a product', () => 
 		1
 	);
 } );
+
+test( 'purchase preserves discounted line revenue when unit prices cannot be divided evenly', () => {
+	const data = events.purchase( {
+		order: {
+			id: 759,
+			items: [
+				cartItem( {
+					quantity: 3,
+					prices: {
+						price: 1000,
+						currency_minor_unit: 2,
+					},
+					price_after_coupon_discount: 667,
+					totals: {
+						line_subtotal: 3000,
+						line_total: 2000,
+					},
+				} ),
+			],
+			totals: {
+				currency_code: 'INR',
+				currency_minor_unit: 2,
+				total_price: 2000,
+				tax_total: 0,
+				shipping_total: 0,
+			},
+		},
+	} );
+
+	assert.strictEqual( data.value, 20 );
+	assert.strictEqual( data.items[ 0 ].quantity, 3 );
+	assert.ok( Math.abs( data.items[ 0 ].price * 3 - 20 ) < 1e-9 );
+	assert.ok( Math.abs( data.items[ 0 ].discount * 3 - 10 ) < 1e-9 );
+} );

@@ -237,8 +237,30 @@ export const purchase = ( { order } ) => {
 		return false;
 	}
 
-	const items = order.items.map( ( item ) => getProductFieldObject( item ) );
 	const minorUnit = order.totals.currency_minor_unit;
+	const items = order.items.map( ( item ) => {
+		const data = getProductFieldObject( item );
+		const quantity = parseQuantity( item.quantity );
+		const lineTotal = Number( item.totals?.line_total );
+		const lineSubtotal = Number( item.totals?.line_subtotal );
+
+		if ( quantity && Number.isFinite( lineTotal ) ) {
+			data.price = lineTotal / quantity / 10 ** minorUnit;
+
+			if ( Number.isFinite( lineSubtotal ) ) {
+				if ( lineSubtotal > lineTotal ) {
+					data.discount =
+						( lineSubtotal - lineTotal ) /
+						quantity /
+						10 ** minorUnit;
+				} else {
+					delete data.discount;
+				}
+			}
+		}
+
+		return data;
+	} );
 
 	return {
 		transaction_id: order.id,
@@ -251,10 +273,7 @@ export const purchase = ( { order } ) => {
 			items.reduce(
 				// Round each line to whole minor units: quantity may be decimal.
 				( sum, { price = 0, quantity = 1 } ) =>
-					sum +
-					Math.round(
-						Math.round( price * 10 ** minorUnit ) * quantity
-					),
+					sum + Math.round( price * quantity * 10 ** minorUnit ),
 				0
 			),
 			minorUnit

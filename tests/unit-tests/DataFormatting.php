@@ -692,6 +692,19 @@ class DataFormatting extends EventsDataTest {
 	}
 
 	/**
+	 * Test that original line totals survive per-unit price rounding.
+	 */
+	public function test_get_formatted_order_preserves_discounted_line_totals() {
+		$order = $this->create_order_with_line_values( 10, 3, 30, 20 );
+		$item  = $this->gtag->get_formatted_order( $order )['items'][0];
+
+		$this->assertSame( 3000, $item['totals']['line_subtotal'] );
+		$this->assertSame( 2000, $item['totals']['line_total'] );
+		$this->assertSame( 667, $item['price_after_coupon_discount'] );
+	}
+
+
+	/**
 	 * Test that a line total not evenly divisible by quantity rounds to the
 	 * nearest minor unit (179.25 / 2 = 89.625 -> 89.63).
 	 *

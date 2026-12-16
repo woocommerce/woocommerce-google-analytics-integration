@@ -10,16 +10,18 @@ permissions:
   pull-requests: write
   contents: write
   statuses: write
+  id-token: write
+  vulnerability-alerts: read
 
 jobs:
   dependabot-auto-merge:
-    uses: Automattic/dependabot-auto-merge-action/.github/workflows/dependabot-auto-merge.yml@a57191d32db075b1844dc28a4442e6fabe90f43c # v1.10
+    uses: Automattic/dependabot-auto-merge-action/.github/workflows/dependabot-auto-merge.yml@a11f01e180cfd8b88db1264460ec8c6e26a721c8 # v1.12
     permissions:
       pull-requests: write
       contents: write
       statuses: write
+      id-token: write
+      vulnerability-alerts: read
     with:
       event-name: ${{ github.event_name }}
       merge-method: 'merge'
-    secrets:
-      token: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}

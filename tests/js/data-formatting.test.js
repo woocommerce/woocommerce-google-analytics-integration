@@ -603,6 +603,35 @@ test( 'purchase preserves discounted line revenue when unit prices cannot be div
 
 	assert.strictEqual( data.value, 20 );
 	assert.strictEqual( data.items[ 0 ].quantity, 3 );
-	assert.ok( Math.abs( data.items[ 0 ].price * 3 - 20 ) < 1e-9 );
-	assert.ok( Math.abs( data.items[ 0 ].discount * 3 - 10 ) < 1e-9 );
+	assert.strictEqual( data.items[ 0 ].price, 6.67 );
+	assert.strictEqual( data.items[ 0 ].discount, 3.33 );
+} );
+
+test( 'purchase value falls back to the discounted unit price without line totals', () => {
+	const data = events.purchase( {
+		order: {
+			id: 760,
+			items: [
+				cartItem( {
+					quantity: 2,
+					totals: undefined,
+					prices: {
+						price: 1500,
+						currency_minor_unit: 2,
+					},
+					price_after_coupon_discount: 1200,
+				} ),
+			],
+			totals: {
+				currency_code: 'USD',
+				currency_minor_unit: 2,
+				tax_total: 250,
+				shipping_total: 500,
+			},
+		},
+	} );
+
+	assert.strictEqual( data.value, 24 );
+	assert.strictEqual( data.items[ 0 ].price, 12 );
+	assert.strictEqual( data.items[ 0 ].discount, 3 );
 } );

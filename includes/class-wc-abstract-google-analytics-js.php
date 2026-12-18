@@ -664,10 +664,9 @@ abstract class WC_Abstract_Google_Analytics_JS {
 						'currency_minor_unit' => wc_get_price_decimals(),
 					),
 					'price_after_coupon_discount' => $this->get_formatted_price( $line_total / $unit_divisor ),
-					'totals'                      => array(
-						'line_subtotal' => $this->get_formatted_price( $line_subtotal ),
-						'line_total'    => $this->get_formatted_price( $line_total ),
-					),
+					'totals'                      => [
+						'line_total' => $this->get_formatted_price( $line_total ),
+					],
 				)
 			);
 		}

@@ -698,7 +698,7 @@ class DataFormatting extends EventsDataTest {
 		$order = $this->create_order_with_line_values( 10, 3, 30, 20 );
 		$item  = $this->gtag->get_formatted_order( $order )['items'][0];
 
-		$this->assertSame( 3000, $item['totals']['line_subtotal'] );
+		$this->assertSame( 1000, $item['prices']['price'] );
 		$this->assertSame( 2000, $item['totals']['line_total'] );
 		$this->assertSame( 667, $item['price_after_coupon_discount'] );
 	}

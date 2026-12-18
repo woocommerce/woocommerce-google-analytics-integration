@@ -65,7 +65,7 @@ export const remove_from_cart = ( { product, quantity = 1 } ) => {
 };
 
 /**
- * Gets the items value of the cart, in minor units, without tax or shipping.
+ * Gets the items value of the cart or order, in minor units, without tax or shipping.
  * Container extensions also put their children's totals on the parent line, so
  * the cart items value (subtotal less discounts) wins when the line sum is
  * higher by more than the 1 minor unit per line that rounding at subtotal can add.
@@ -82,7 +82,11 @@ const getItemsValue = ( storeCart ) => {
 			parseInt(
 				item.totals?.line_total ??
 					Math.round(
-						item.prices.price * parseQuantity( item.quantity, 1 )
+						Math.min(
+							item.prices.price,
+							item.price_after_coupon_discount ??
+								item.prices.price
+						) * parseQuantity( item.quantity, 1 )
 					),
 				10
 			),
@@ -238,49 +242,15 @@ export const purchase = ( { order } ) => {
 	}
 
 	const minorUnit = order.totals.currency_minor_unit;
-	const items = order.items.map( ( item ) => {
-		const data = getProductFieldObject( item );
-		const quantity = parseQuantity( item.quantity );
-		const lineTotal = Number( item.totals?.line_total );
-		const lineSubtotal = Number( item.totals?.line_subtotal );
-
-		if ( quantity && Number.isFinite( lineTotal ) ) {
-			data.price = lineTotal / quantity / 10 ** minorUnit;
-
-			if ( Number.isFinite( lineSubtotal ) ) {
-				if ( lineSubtotal > lineTotal ) {
-					data.discount =
-						( lineSubtotal - lineTotal ) /
-						quantity /
-						10 ** minorUnit;
-				} else {
-					delete data.discount;
-				}
-			}
-		}
-
-		return data;
-	} );
 
 	return {
 		transaction_id: order.id,
 		affiliation: order.affiliation,
 		currency: order.totals.currency_code,
-		// GA4 defines purchase value as the sum of price × quantity for the
-		// items, excluding tax and shipping.
-		// https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase
-		value: formatPrice(
-			items.reduce(
-				// Round each line to whole minor units: quantity may be decimal.
-				( sum, { price = 0, quantity = 1 } ) =>
-					sum + Math.round( price * quantity * 10 ** minorUnit ),
-				0
-			),
-			minorUnit
-		),
+		value: formatPrice( getItemsValue( order ), minorUnit ),
 		tax: formatPrice( order.totals.tax_total, minorUnit ),
 		shipping: formatPrice( order.totals.shipping_total, minorUnit ),
-		items,
+		items: order.items.map( ( item ) => getProductFieldObject( item ) ),
 	};
 };
 

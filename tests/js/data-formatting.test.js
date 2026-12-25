@@ -572,3 +572,66 @@ test( 'add_to_cart and remove_from_cart send no items without a product', () => 
 		1
 	);
 } );
+
+test( 'purchase preserves discounted line revenue when unit prices cannot be divided evenly', () => {
+	const data = events.purchase( {
+		order: {
+			id: 759,
+			items: [
+				cartItem( {
+					quantity: 3,
+					prices: {
+						price: 1000,
+						currency_minor_unit: 2,
+					},
+					price_after_coupon_discount: 667,
+					totals: {
+						line_subtotal: 3000,
+						line_total: 2000,
+					},
+				} ),
+			],
+			totals: {
+				currency_code: 'INR',
+				currency_minor_unit: 2,
+				total_price: 2000,
+				tax_total: 0,
+				shipping_total: 0,
+			},
+		},
+	} );
+
+	assert.strictEqual( data.value, 20 );
+	assert.strictEqual( data.items[ 0 ].quantity, 3 );
+	assert.strictEqual( data.items[ 0 ].price, 6.67 );
+	assert.strictEqual( data.items[ 0 ].discount, 3.33 );
+} );
+
+test( 'purchase value falls back to the discounted unit price without line totals', () => {
+	const data = events.purchase( {
+		order: {
+			id: 760,
+			items: [
+				cartItem( {
+					quantity: 2,
+					totals: undefined,
+					prices: {
+						price: 1500,
+						currency_minor_unit: 2,
+					},
+					price_after_coupon_discount: 1200,
+				} ),
+			],
+			totals: {
+				currency_code: 'USD',
+				currency_minor_unit: 2,
+				tax_total: 250,
+				shipping_total: 500,
+			},
+		},
+	} );
+
+	assert.strictEqual( data.value, 24 );
+	assert.strictEqual( data.items[ 0 ].price, 12 );
+	assert.strictEqual( data.items[ 0 ].discount, 3 );
+} );

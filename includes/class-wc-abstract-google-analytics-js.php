@@ -650,18 +650,23 @@ abstract class WC_Abstract_Google_Analytics_JS {
 			// it includes tax when the store enters prices inclusive of tax.
 			// Quantities may be decimal (woocommerce_stock_amount filter), so do not
 			// cast to int. A zero-quantity line has a zero total, so dividing by 1 keeps it at 0.
-			$quantity     = (float) $item->get_quantity();
-			$unit_divisor = $quantity > 0 ? $quantity : 1;
+			$quantity      = (float) $item->get_quantity();
+			$unit_divisor  = $quantity > 0 ? $quantity : 1;
+			$line_subtotal = (float) $item->get_subtotal();
+			$line_total    = (float) $item->get_total();
 
 			$items[] = array_merge(
 				$this->get_formatted_product_data( $product ),
 				array(
 					'quantity'                    => $item->get_quantity(),
 					'prices'                      => array(
-						'price'               => $this->get_formatted_price( (float) $item->get_subtotal() / $unit_divisor ),
+						'price'               => $this->get_formatted_price( $line_subtotal / $unit_divisor ),
 						'currency_minor_unit' => wc_get_price_decimals(),
 					),
-					'price_after_coupon_discount' => $this->get_formatted_price( (float) $item->get_total() / $unit_divisor ),
+					'price_after_coupon_discount' => $this->get_formatted_price( $line_total / $unit_divisor ),
+					'totals'                      => [
+						'line_total' => $this->get_formatted_price( $line_total ),
+					],
 				)
 			);
 		}

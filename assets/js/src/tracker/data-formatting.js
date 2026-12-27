@@ -244,6 +244,9 @@ export const purchase = ( { order } ) => {
 		transaction_id: order.id,
 		affiliation: order.affiliation,
 		currency: order.totals.currency_code,
+		...( order.coupons?.[ 0 ]?.code
+			? { coupon: order.coupons[ 0 ].code }
+			: {} ),
 		// GA4 defines purchase value as the sum of price × quantity for the
 		// items, excluding tax and shipping.
 		// https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase

@@ -525,6 +525,48 @@ class DataFormatting extends EventsDataTest {
 	}
 
 	/**
+	 * Test that applied order coupons are included in the formatted order.
+	 *
+	 * @return void
+	 */
+	public function test_get_formatted_order_includes_applied_coupons() {
+		$order = $this->create_order_with_product();
+
+		foreach ( [ 'first10', 'second20' ] as $code ) {
+			$coupon = new \WC_Order_Item_Coupon();
+			$coupon->set_code( $code );
+			$coupon->set_discount( 10 );
+			$coupon->set_discount_tax( 0 );
+			$order->add_item( $coupon );
+		}
+
+		$order->save();
+
+		$formatted = $this->gtag->get_formatted_order( $order );
+
+		$this->assertSame(
+			[
+				[ 'code' => 'first10' ],
+				[ 'code' => 'second20' ],
+			],
+			$formatted['coupons']
+		);
+	}
+
+	/**
+	 * Test that orders without coupons return an empty coupon list.
+	 *
+	 * @return void
+	 */
+	public function test_get_formatted_order_without_coupons_returns_empty_array() {
+		$order = $this->create_order_with_product();
+
+		$formatted = $this->gtag->get_formatted_order( $order );
+
+		$this->assertSame( [], $formatted['coupons'] );
+	}
+
+	/**
 	 * Test that the WooCommerce order number and blog name affiliation are returned.
 	 *
 	 * @return void

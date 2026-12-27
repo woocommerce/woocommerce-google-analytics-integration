@@ -997,6 +997,7 @@ test.describe( 'GTag events on classic pages', () => {
 
 		await purchaseEvent.then( ( request ) => {
 			const data = getEventData( request, 'purchase' );
+			expect( data[ 'ep.coupon' ] ).toEqual( couponCode );
 			expect( data.product1 ).toMatchObject( {
 				id: simpleProductID.toString(),
 				nm: 'Simple product',

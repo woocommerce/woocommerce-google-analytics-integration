@@ -245,7 +245,7 @@ export const getProductId = ( product ) => {
  * @return {Object} - Either an empty Object or one containing the coupon
  */
 export const getCartCoupon = ( storeCart ) => {
-	return storeCart.coupons[ 0 ]?.code
+	return storeCart.coupons?.[ 0 ]?.code
 		? {
 				coupon: storeCart.coupons[ 0 ]?.code,
 			}

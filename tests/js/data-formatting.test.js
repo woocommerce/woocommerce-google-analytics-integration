@@ -455,6 +455,40 @@ test( 'purchase sends nothing without an order', () => {
 	assert.strictEqual( events.purchase( { order: undefined } ), false );
 } );
 
+test( 'purchase sends the first coupon only', () => {
+	const order = {
+		id: 123,
+		affiliation: 'Store',
+		items: [ cartItem() ],
+		coupons: [ { code: 'FIRST10' }, { code: 'SECOND20' } ],
+		totals: {
+			currency_code: 'EUR',
+			currency_minor_unit: 2,
+			tax_total: '0',
+			shipping_total: '0',
+		},
+	};
+
+	assert.strictEqual( events.purchase( { order } ).coupon, 'FIRST10' );
+} );
+
+test( 'purchase omits coupon when no coupon is applied', () => {
+	const order = {
+		id: 123,
+		affiliation: 'Store',
+		items: [ cartItem() ],
+		coupons: [],
+		totals: {
+			currency_code: 'EUR',
+			currency_minor_unit: 2,
+			tax_total: '0',
+			shipping_total: '0',
+		},
+	};
+
+	assert.ok( ! ( 'coupon' in events.purchase( { order } ) ) );
+} );
+
 test( 'purchase value is the sum of price × quantity, rounded per line', () => {
 	const order = {
 		id: 123,

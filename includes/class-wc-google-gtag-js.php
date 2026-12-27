@@ -303,10 +303,23 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			wp_add_inline_script(
 				$this->gtag_script_handle,
 				sprintf(
-					'%s( "event", "404_not_found", {
-									"event_category": "error",
-									"event_label": "page: " + document.location.pathname + document.location.search + " referrer: " + document.referrer
-								} );',
+					'%s( "event", "404_not_found", ( function () {
+									var redactedUrlConfig =
+										window.wcGoogleAnalyticsIntegration &&
+										window.wcGoogleAnalyticsIntegration.redactGtagConfig
+											? window.wcGoogleAnalyticsIntegration.redactGtagConfig( {} )
+											: {};
+
+									var pageUrl = new URL(
+										redactedUrlConfig.page_location || document.location.href
+									);
+
+									return {
+										"event_category": "error",
+										"event_label": "page: " + pageUrl.pathname + pageUrl.search +
+											" referrer: " + ( redactedUrlConfig.page_referrer || document.referrer )
+									};
+								} )() );',
 					esc_js( $this->tracker_function_name() )
 				),
 				'after'

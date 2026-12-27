@@ -1,6 +1,7 @@
 import {
 	getProductForQuantity,
 	getProductFromID,
+	parseQuantity,
 	roundQuantity,
 } from '../utils';
 
@@ -315,7 +316,14 @@ export function classicTracking(
 			return;
 		}
 
-		getEventHandler( 'add_to_cart' )( { product: productToHandle } );
+		// The product can be a cart line, whose quantity includes units that
+		// were in the cart before, so take the quantity from the button.
+		getEventHandler( 'add_to_cart' )( {
+			product: getProductForQuantity(
+				productToHandle,
+				parseQuantity( buttonElement?.dataset?.quantity, 1 )
+			),
+		} );
 	}
 
 	// Behavior change vs. older versions: we no longer assign `document.body.onadded_to_cart`

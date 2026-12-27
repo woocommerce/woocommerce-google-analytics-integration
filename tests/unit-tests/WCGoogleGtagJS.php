@@ -441,6 +441,67 @@ class WCGoogleGtagJS extends EventsDataTest {
 		);
 	}
 
+
+	/**
+	 * Test 404 tracking when enabled.
+	 */
+	public function test_404_event_is_added_when_tracking_enabled(): void {
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringContainsString(
+			'404_not_found',
+			implode( "\n", (array) $inline )
+		);
+	}
+
+	/**
+	 * Test 404 tracking when disabled.
+	 */
+	public function test_404_event_is_not_added_when_tracking_disabled(): void {
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'no' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringNotContainsString(
+			'404_not_found',
+			implode( "\n", (array) $inline )
+		);
+	}
+
+	/**
+	 * Test that normal pages do not send 404 events.
+	 */
+	public function test_404_event_is_not_added_on_normal_page(): void {
+		$this->go_to( '/' );
+		$this->assertFalse( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringNotContainsString(
+			'404_not_found',
+			implode( "\n", (array) $inline )
+		);
+	}
+
 	/**
 	 * Read the shared tracking singleton.
 	 *

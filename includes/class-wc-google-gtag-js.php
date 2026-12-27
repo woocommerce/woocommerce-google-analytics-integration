@@ -25,6 +25,9 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/** @var string $script_data Data required for frontend event tracking */
 	private $script_data = array();
 
+	/** @var bool Whether the 404 event has been added. */
+	private $is_404_event_added = false;
+
 	/** @var array $mappings A map of the GA4 events and the classic WooCommerce hooks that trigger them */
 	private $mappings = array(
 		'actions' => array(
@@ -283,9 +286,34 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 */
 	public function enqueue_tracker(): void {
 		wp_enqueue_script( 'google-tag-manager' );
+
 		// tracker.js needs to be executed ASAP, the remaining bits for main.js could be deferred,
+
 		// but to reduce the traffic, we ship it all together.
+
 		wp_enqueue_script( $this->script_handle );
+
+		// Track 404 pages only when the merchant has enabled 404 tracking.
+
+		if (
+			! $this->is_404_event_added &&
+			'yes' === $this->get_setting( 'ga_404_tracking_enabled' ) &&
+			is_404()
+		) {
+			wp_add_inline_script(
+				$this->gtag_script_handle,
+				sprintf(
+					'%s( "event", "404_not_found", {
+									"event_category": "error",
+									"event_label": "page: " + document.location.pathname + document.location.search + " referrer: " + document.referrer
+								} );',
+					esc_js( $this->tracker_function_name() )
+				),
+				'after'
+			);
+
+			$this->is_404_event_added = true;
+		}
 	}
 
 	/**

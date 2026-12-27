@@ -69,6 +69,36 @@ test.describe( 'GTag events on classic pages', () => {
 		} );
 	} );
 
+	test( '404 event includes category, page URL and referrer', async ( {
+		page,
+	} ) => {
+		await page.goto( 'shop' );
+
+		const referrer = page.url();
+		const event = trackGtagEvent( page, '404_not_found' );
+
+		await page.evaluate( () => {
+			const link = document.createElement( 'a' );
+			link.id = 'test-404-link';
+			link.href = '/?p=999999999';
+			link.textContent = 'Open missing page';
+			document.body.appendChild( link );
+		} );
+
+		await page.locator( '#test-404-link' ).click();
+
+		const request = await event;
+		const data = getEventData( request, '404_not_found' );
+
+		expect( data[ 'ep.event_category' ] ).toEqual( 'error' );
+		expect( data[ 'ep.event_label' ] ).toContain( 'page: ' );
+		expect( data[ 'ep.event_label' ] ).toContain( 'p=999999999' );
+		expect( data[ 'ep.event_label' ] ).toContain( 'referrer: ' );
+		expect( data[ 'ep.event_label' ] ).toContain(
+			new URL( referrer ).host
+		);
+	} );
+
 	test( 'View item event is sent on a single product page', async ( {
 		page,
 	} ) => {

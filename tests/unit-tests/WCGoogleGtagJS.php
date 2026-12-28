@@ -50,6 +50,38 @@ class WCGoogleGtagJS extends EventsDataTest {
 	}
 
 	/**
+	 * Test checkout cart JSON with existing HTML entities in product names.
+	 *
+	 * @return void
+	 */
+	public function test_checkout_cart_data_preserves_existing_html_entities(): void {
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_name( '27&quot; Monitor' );
+		$product->save();
+
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $product->get_id() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_enhanced_checkout_process_enabled' => 'yes' )
+		);
+
+		ob_start();
+		do_action( 'woocommerce_checkout_before_order_review' );
+		$output = ob_get_clean();
+
+		$processor = new \WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'DIV' ) );
+
+		$cart_data = json_decode( $processor->get_attribute( 'data-cart' ), true );
+
+		$this->assertIsArray( $cart_data );
+		$this->assertSame( '27&quot; Monitor', $cart_data['items'][0]['name'] );
+
+		WC()->cart->empty_cart();
+	}
+
+	/**
 	 * Test checkout cart data when checkout tracking is disabled.
 	 *
 	 * @return void

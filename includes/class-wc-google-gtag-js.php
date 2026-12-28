@@ -93,7 +93,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	private function get_checkout_cart_fragment(): string {
 		return sprintf(
 			'<div id="ga4w-checkout-cart" hidden data-cart="%s"></div>',
-			esc_attr( wp_json_encode( $this->get_formatted_cart() ) ?: '' )
+			wc_esc_json( wp_json_encode( $this->get_formatted_cart() ) ?: '' )
 		);
 	}
 

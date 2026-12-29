@@ -494,8 +494,19 @@ export function classicTracking(
 		};
 	}
 
-	function handleCartQuantitySubmit() {
+	function handleCartQuantitySubmit( { submitter, target } ) {
 		if ( ! cartSnapshot?.items?.length ) {
+			return;
+		}
+
+		// Here WooCommerce's cart script applies the coupon alone and drops
+		// typed quantities. Without it, or on Enter in a quantity, they are saved.
+		if (
+			submitter?.name === 'apply_coupon' &&
+			window.wc_cart_params &&
+			document.querySelector( '.woocommerce-cart-form__contents' ) &&
+			! target.ownerDocument.activeElement?.matches( 'input.qty' )
+		) {
 			return;
 		}
 

@@ -101,6 +101,7 @@ test.describe( 'GTag events on classic pages', () => {
 		expect( pageReferrer.search ).not.toContain( 'wc_order_referrer_secret' );
 		expect( data[ 'ep.event_label' ] ).toBeUndefined();
 	} );
+
 	test( 'View item event is sent on a single product page', async ( {
 		page,
 	} ) => {

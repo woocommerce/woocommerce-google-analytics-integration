@@ -143,7 +143,7 @@ Each of those extensions may require additional setup or registration. Usually, 
 
 ##### Visitors who have not answered the banner yet
 
-When the WP Consent API reports that the site is opt-in, a visitor who has not answered the banner is reported to Google as `denied` for every consent type, rather than being left on the regional defaults. If the consent type is declared through the `wp_get_consent_type` filter, that `denied` state is also the default for all regions, so it applies before the tag is configured. Sites the WP Consent API reports as opt-out, and sites where no extension declares a consent type at all, are unaffected: their visitors keep the defaults until they make a choice.
+When the WP Consent API reports that the site is opt-in, a visitor who has not answered the banner is reported to Google as `denied` for every consent type, rather than being left on the regional defaults. If the consent type is declared through the `wp_get_consent_type` filter, that `denied` state is also the default for all regions, so it applies before the tag is configured. The exception is a site whose banner picks the type in the browser, which it reports with the `wp_consent_api_waitfor_consent_hook` filter: there, the default for all regions is left out. A banner that switches from opt-in to opt-out in the browser needs that filter. Without it, a visitor who has not answered yet stays `denied` in every region. Sites the WP Consent API reports as opt-out, and sites where no extension declares a consent type at all, are unaffected: their visitors keep the defaults until they make a choice.
 
 ##### GA4W overwrites the consent mode defaults set by the other extension
 

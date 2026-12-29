@@ -285,21 +285,34 @@ test.describe( 'WP Consent API Integration', () => {
 	} ) => {
 		await page.goto( 'shop?ga4w_e2e_consent_type=optin' );
 
+		const denied = {
+			analytics_storage: 'denied',
+			ad_storage: 'denied',
+			ad_user_data: 'denied',
+			ad_personalization: 'denied',
+		};
 		const dataLayer = await page.evaluate( () => window.dataLayer );
 		const consentState = dataLayer.filter( ( i ) => i[ 0 ] === 'consent' );
 
-		await expect( consentState.length ).toEqual( 2 );
+		await expect( consentState.length ).toEqual( 3 );
 		await expect( consentState[ 0 ][ 1 ] ).toEqual( 'default' );
+		// The opt-in default has no region, so it applies to every visitor.
 		await expect( consentState[ 1 ] ).toEqual( {
 			0: 'consent',
-			1: 'update',
-			2: {
-				analytics_storage: 'denied',
-				ad_storage: 'denied',
-				ad_user_data: 'denied',
-				ad_personalization: 'denied',
-			},
+			1: 'default',
+			2: { wait_for_update: 500, ...denied },
 		} );
+		await expect( consentState[ 2 ] ).toEqual( {
+			0: 'consent',
+			1: 'update',
+			2: denied,
+		} );
+
+		// The tag must not be configured before the default is set.
+		const config = dataLayer.findIndex( ( i ) => i[ 0 ] === 'config' );
+		await expect( config ).toBeGreaterThan(
+			dataLayer.indexOf( consentState[ 1 ] )
+		);
 	} );
 
 	test( 'Event hits from an undecided opt-in visitor carry the denied state', async ( {

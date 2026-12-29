@@ -441,7 +441,6 @@ class WCGoogleGtagJS extends EventsDataTest {
 		);
 	}
 
-
 	/**
 	 * Test 404 tracking when enabled.
 	 */
@@ -457,7 +456,7 @@ class WCGoogleGtagJS extends EventsDataTest {
 		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
 
 		$this->assertStringContainsString(
-			'404_not_found',
+			'page_not_found',
 			implode( "\n", (array) $inline )
 		);
 	}
@@ -477,7 +476,7 @@ class WCGoogleGtagJS extends EventsDataTest {
 		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
 
 		$this->assertStringNotContainsString(
-			'404_not_found',
+			'page_not_found',
 			implode( "\n", (array) $inline )
 		);
 	}
@@ -497,7 +496,7 @@ class WCGoogleGtagJS extends EventsDataTest {
 		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
 
 		$this->assertStringNotContainsString(
-			'404_not_found',
+			'page_not_found',
 			implode( "\n", (array) $inline )
 		);
 	}

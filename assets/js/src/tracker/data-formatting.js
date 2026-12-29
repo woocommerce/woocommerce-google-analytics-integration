@@ -5,6 +5,7 @@ import {
 	getProductId,
 	formatPrice,
 	getCartCoupon,
+	getProductCurrency,
 	parseQuantity,
 } from '../utils';
 
@@ -31,6 +32,7 @@ export const view_item_list = ( {
 			.replace( /[^a-z0-9]+/g, '_' )
 			.replace( /(^_+|_+$)/g, '' ),
 		item_list_name: listName,
+		currency: getProductCurrency( products[ 0 ] ),
 		items: products.map( ( product, index ) => ( {
 			...getProductImpressionObject( product, listName ),
 			index: index + 1,
@@ -46,9 +48,7 @@ export const view_item_list = ( {
  * @param {number} [params.quantity=1] The quantity of that product in the cart.
  */
 export const add_to_cart = ( { product, quantity = 1 } ) => {
-	return {
-		items: product ? [ getProductFieldObject( product, quantity ) ] : [],
-	};
+	return getProductData( product, quantity );
 };
 
 /**
@@ -59,9 +59,7 @@ export const add_to_cart = ( { product, quantity = 1 } ) => {
  * @param {number} [params.quantity=1] The quantity of that product in the cart.
  */
 export const remove_from_cart = ( { product, quantity = 1 } ) => {
-	return {
-		items: product ? [ getProductFieldObject( product, quantity ) ] : [],
-	};
+	return getProductData( product, quantity );
 };
 
 /**
@@ -105,6 +103,28 @@ const getItemsValue = ( storeCart ) => {
 	return lineSum - cartItemsValue > storeCart.items.length
 		? cartItemsValue
 		: lineSum;
+};
+
+const getProductValue = ( product ) => ( {
+	currency: getProductCurrency( product ),
+	value: formatPrice(
+		getItemsValue( { items: [ product ] } ),
+		product.prices.currency_minor_unit
+	),
+} );
+
+const getProductData = ( product, quantity ) => {
+	if ( ! product ) {
+		return { items: [] };
+	}
+
+	return {
+		...getProductValue( {
+			...product,
+			quantity: product.quantity ?? quantity,
+		} ),
+		items: [ getProductFieldObject( product, quantity ) ],
+	};
 };
 
 const getCheckoutData = ( storeCart ) => {
@@ -226,6 +246,8 @@ export const view_item = ( {
 	}
 
 	return {
+		// The item is one unit at its catalog price, so leave out any cart line data.
+		...getProductValue( { prices: product.prices } ),
 		items: [ getProductImpressionObject( product, listName ) ],
 	};
 };

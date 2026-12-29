@@ -34,6 +34,8 @@ export const setCurrentConsentState = ( {
 	const optIn = consentType !== '' && ! consentType.includes( 'optout' );
 
 	const consentState = {};
+	// The gtag snippet already sent the stored choice before `config`.
+	const sentState = window.wcGoogleAnalyticsIntegration?.storedConsent ?? {};
 
 	for ( const [ category, types ] of Object.entries( consentMap ) ) {
 		// eslint-disable-next-line no-undef -- `consent_api_get_cookie` is defined by the WP Consent API plugin.
@@ -56,7 +58,9 @@ export const setCurrentConsentState = ( {
 		}
 
 		types.forEach( ( type ) => {
-			consentState[ type ] = state;
+			if ( sentState[ type ] !== state ) {
+				consentState[ type ] = state;
+			}
 		} );
 	}
 

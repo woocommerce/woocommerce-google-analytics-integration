@@ -19,6 +19,9 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/** @var string $gtag_script_handle Handle for the gtag setup script */
 	public $gtag_script_handle = 'woocommerce-google-analytics-integration-gtag';
 
+	/** @var bool $gtag_snippet_added Whether the inline snippet was added since the scripts were registered */
+	private $gtag_snippet_added = false;
+
 	/** @var string $data_script_handle Handle for the event data inline script */
 	public $data_script_handle = 'woocommerce-google-analytics-integration-data';
 
@@ -68,6 +71,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 
 		$this->register_scripts();
 		// Setup frontend scripts
+		add_action( 'wp_enqueue_scripts', array( $this, 'add_gtag_snippet' ), 5 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_tracker' ), 5 );
 		add_action( 'wp_footer', array( $this, 'inline_script_data' ) );
 	}
@@ -239,31 +243,6 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			'before'
 		);
 
-		wp_add_inline_script(
-			$this->gtag_script_handle,
-			apply_filters(
-				'woocommerce_gtag_snippet',
-				sprintf(
-					'/* Google Analytics for WooCommerce (gtag.js) */
-					window.dataLayer = window.dataLayer || [];
-					function %2$s(){dataLayer.push(arguments);}
-					// Set up default consent state.
-					for ( const mode of %4$s || [] ) {
-						%2$s( "consent", "default", { "wait_for_update": 500, ...mode } );
-					}
-					%2$s("js", new Date());
-					%2$s("set", "developer_id.%3$s", true);
-					// Report the page URL and referrer without order keys and other sensitive query parameters.
-					%2$s("config", "%1$s", ( window.wcGoogleAnalyticsIntegration && window.wcGoogleAnalyticsIntegration.redactGtagConfig || function ( config ) { return config; } )( %5$s ));',
-					esc_js( $this->get_setting( 'ga_id' ) ),
-					esc_js( $this->tracker_function_name() ),
-					esc_js( static::DEVELOPER_ID ),
-					wp_json_encode( $this->get_consent_modes(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
-					wp_json_encode( $this->get_site_tag_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
-				)
-			)
-		);
-
 		wp_enqueue_script( $this->gtag_script_handle );
 
 		// The tracker calls the function defined by the inline snippet on `gtag_script_handle`,
@@ -276,6 +255,84 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			Plugin::get_instance()->get_js_asset_version( 'main' ),
 			true
 		);
+
+		// Add the snippet again when the scripts are registered anew after it was added.
+		$this->gtag_snippet_added = false;
+		if ( did_action( 'wp_enqueue_scripts' ) ) {
+			$this->add_gtag_snippet();
+		}
+	}
+
+	/**
+	 * Add the inline snippet that sets up gtag to its script.
+	 *
+	 * Runs later than the registration, because cookie banners can declare the consent type
+	 * through the WP Consent API after this class is loaded.
+	 *
+	 * @since x.x.x
+	 * @return void
+	 */
+	public function add_gtag_snippet(): void {
+		$script = wp_scripts()->query( $this->gtag_script_handle );
+		if ( self::$instance !== $this || $this->gtag_snippet_added || ! $script ) {
+			return;
+		}
+
+		$this->gtag_snippet_added = true;
+
+		$snippet = apply_filters(
+			'woocommerce_gtag_snippet',
+			sprintf(
+				'/* Google Analytics for WooCommerce (gtag.js) */
+				window.dataLayer = window.dataLayer || [];
+				function %2$s(){dataLayer.push(arguments);}
+				// Set up default consent state.
+				for ( const mode of %4$s || [] ) {
+					%2$s( "consent", "default", { "wait_for_update": 500, ...mode } );
+				}
+				// Apply the choice the visitor stored through the WP Consent API before gtag reads the config.
+				{
+					const consentCookiePrefix = %6$s;
+					const storedConsent = {};
+					for ( const [ category, types ] of Object.entries( consentCookiePrefix !== null ? {
+						statistics: [ "analytics_storage" ],
+						marketing: [ "ad_storage", "ad_user_data", "ad_personalization" ],
+					} : {} ) ) {
+						const name = consentCookiePrefix + "_" + category + "=";
+						const cookie = document.cookie.split( ";" ).map( ( pair ) => pair.trim() ).find( ( pair ) => pair.startsWith( name ) );
+						const decision = cookie ? cookie.slice( name.length ) : "";
+						if ( decision ) {
+							types.forEach( ( type ) => {
+								storedConsent[ type ] = decision === "allow" ? "granted" : "denied";
+							} );
+						}
+					}
+					if ( Object.keys( storedConsent ).length ) {
+						%2$s( "consent", "update", storedConsent );
+						// The tracker script reads this, so it does not send the same update again.
+						window.wcGoogleAnalyticsIntegration = window.wcGoogleAnalyticsIntegration || {};
+						window.wcGoogleAnalyticsIntegration.storedConsent = storedConsent;
+					}
+				}
+				%2$s("js", new Date());
+				%2$s("set", "developer_id.%3$s", true);
+				// Report the page URL and referrer without order keys and other sensitive query parameters.
+				%2$s("config", "%1$s", ( window.wcGoogleAnalyticsIntegration && window.wcGoogleAnalyticsIntegration.redactGtagConfig || function ( config ) { return config; } )( %5$s ));',
+				esc_js( $this->get_setting( 'ga_id' ) ),
+				esc_js( $this->tracker_function_name() ),
+				esc_js( static::DEVELOPER_ID ),
+				wp_json_encode( $this->get_consent_modes(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+				wp_json_encode( $this->get_site_tag_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+				wp_json_encode( self::get_consent_cookie_prefix(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
+			)
+		);
+
+		// Other extensions can have added inline scripts since the registration. The snippet
+		// defines gtag, so it goes before them.
+		$later_scripts          = (array) ( $script->extra['after'] ?? array() );
+		$script->extra['after'] = array();
+		wp_add_inline_script( $this->gtag_script_handle, $snippet );
+		$script->extra['after'] = array_merge( $script->extra['after'], $later_scripts );
 	}
 
 	/**
@@ -753,12 +810,71 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			),
 		);
 
+		if ( self::is_opt_in_declared() ) {
+			// Under opt-in, a visitor who has not consented is denied everywhere, not only in the
+			// regions above. Without this mode, `config` runs before the tracker script says so.
+			$consent_modes[] = array(
+				'analytics_storage'  => 'denied',
+				'ad_storage'         => 'denied',
+				'ad_user_data'       => 'denied',
+				'ad_personalization' => 'denied',
+			);
+		}
+
 		/**
 		 * Filters the default gtag consent mode configuration.
 		 *
 		 * @param array $consent_modes Array of default state configuration of consent mode.
 		 */
-		return apply_filters( 'woocommerce_ga_gtag_consent_modes', $consent_modes );
+		$consent_modes = apply_filters( 'woocommerce_ga_gtag_consent_modes', $consent_modes );
+
+		// Reindexed, so the list is still printed as an array when a filter removed one of the modes.
+		return is_array( $consent_modes ) ? array_values( $consent_modes ) : array();
+	}
+
+	/**
+	 * Whether an extension declares, through the WP Consent API, that the site asks for consent first.
+	 *
+	 * Uses the same rule as the tracker script: any declared type that is not an opt-out one.
+	 * Returns false when the type is only final in the browser.
+	 *
+	 * @since x.x.x
+	 * @return bool
+	 */
+	private static function is_opt_in_declared(): bool {
+		if ( ! function_exists( 'wp_get_consent_type' ) ) {
+			return false;
+		}
+
+		/** This filter is documented in the WP Consent API plugin, inc/api-functions.php. */
+		if ( apply_filters( 'wp_consent_api_waitfor_consent_hook', false ) ) {
+			// The banner picks the type per visitor in the browser, for example by country, and may
+			// turn this one into opt-out. A denied default could not be taken back then.
+			return false;
+		}
+
+		$consent_type = wp_get_consent_type();
+
+		return is_string( $consent_type ) && '' !== $consent_type && false === strpos( $consent_type, 'optout' );
+	}
+
+	/**
+	 * Get the prefix of the cookies in which the WP Consent API stores the visitor's choices.
+	 *
+	 * The cookies are read in the browser, because the page can come from a cache.
+	 *
+	 * @since x.x.x
+	 * @return string|null The prefix, or null when the WP Consent API is not active.
+	 */
+	private static function get_consent_cookie_prefix(): ?string {
+		if ( ! function_exists( 'wp_get_consent_type' ) ) {
+			return null;
+		}
+
+		/** This filter is documented in the WP Consent API plugin, inc/class-wp-consent-api-config.php. */
+		$prefix = apply_filters( 'wp_consent_cookie_prefix', 'wp_consent' );
+
+		return is_string( $prefix ) ? $prefix : null;
 	}
 
 	/**

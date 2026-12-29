@@ -107,6 +107,28 @@ class RegisterScripts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The stored choice is read from the cookies the WP Consent API writes, whose
+	 * prefix is filterable.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_reads_the_filtered_consent_cookie_prefix() {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		$callback = function () {
+			return 'my_consent';
+		};
+		add_filter( 'wp_consent_cookie_prefix', $callback );
+
+		$gtag    = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		remove_filter( 'wp_consent_cookie_prefix', $callback );
+
+		$this->assertStringContainsString( 'consentCookiePrefix = "my_consent"', $snippet );
+	}
+
+	/**
 	 * The tracker function name is filterable, and register_scripts() must honor
 	 * the override so the config call and the function definition stay in sync.
 	 *
@@ -264,6 +286,179 @@ class RegisterScripts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Some cookie banners declare the consent type only after WooCommerce loaded its
+	 * integrations. The snippet has to follow the type they end up with.
+	 *
+	 * @dataProvider provide_late_consent_types
+	 *
+	 * @param string $early_type     The type declared before the scripts are registered.
+	 * @param string $late_type      The type declared after that.
+	 * @param int    $expected_modes The number of default consent modes.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_uses_consent_filters_added_late( string $early_type, string $late_type, int $expected_modes ) {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		add_filter(
+			'wp_get_consent_type',
+			function () use ( $early_type ) {
+				return $early_type;
+			}
+		);
+
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+
+		add_filter(
+			'wp_get_consent_type',
+			function () use ( $late_type ) {
+				return $late_type;
+			}
+		);
+		add_filter(
+			'wp_consent_cookie_prefix',
+			function () {
+				return 'late_consent';
+			}
+		);
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertSame( $expected_modes, substr_count( $snippet, '"analytics_storage":"denied"' ) );
+		$this->assertStringContainsString( 'consentCookiePrefix = "late_consent"', $snippet );
+	}
+
+	/**
+	 * Consent types declared before and after the scripts are registered.
+	 *
+	 * @return array[]
+	 */
+	public function provide_late_consent_types(): array {
+		return [
+			'opt-in declared late'       => [ '', 'optin', 2 ],
+			'opt-in turned into opt-out' => [ 'optin', 'optout', 1 ],
+			'opt-out turned into opt-in' => [ 'optout', 'optin', 2 ],
+		];
+	}
+
+	/**
+	 * The type can also be left to the browser by a filter that is added late.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_respects_a_late_browser_decided_type() {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+
+		add_filter(
+			'wp_get_consent_type',
+			function () {
+				return 'optin';
+			}
+		);
+		add_filter( 'wp_consent_api_waitfor_consent_hook', '__return_true' );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertSame( 1, substr_count( $snippet, '"analytics_storage":"denied"' ) );
+	}
+
+	/**
+	 * Inline scripts that other extensions add early stay after the snippet, because
+	 * the snippet defines gtag.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_comes_before_scripts_added_early() {
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		wp_add_inline_script( $gtag->gtag_script_handle, 'gtag( "event", "early" );' );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertLessThan( strpos( $snippet, 'gtag( "event", "early" );' ), strpos( $snippet, 'function gtag(' ) );
+	}
+
+	/**
+	 * New settings after `wp_enqueue_scripts` replace the snippet, and it is there once.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_is_rebuilt_when_scripts_are_registered_again() {
+		$gtag = WC_Google_Gtag_JS::get_instance( [ 'ga_id' => 'G-OLD' ] );
+		do_action( 'wp_enqueue_scripts' );
+		WC_Google_Gtag_JS::get_instance( [ 'ga_id' => 'G-NEW' ] );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringContainsString( 'gtag("config", "G-NEW"', $snippet );
+		$this->assertSame( 1, substr_count( $snippet, 'gtag("config"' ) );
+	}
+
+	/**
+	 * A filter can return the snippet inside script tags. WordPress prints its own
+	 * tags, so these are removed. The snippet still goes first.
+	 *
+	 * @expectedIncorrectUsage wp_add_inline_script
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_from_filter_loses_its_script_tags() {
+		add_filter(
+			'woocommerce_gtag_snippet',
+			function ( $snippet ) {
+				return '<script>' . $snippet . '</script>';
+			}
+		);
+
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		wp_add_inline_script( $gtag->gtag_script_handle, 'gtag( "event", "early" );' );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringNotContainsString( 'script>', $snippet );
+		$this->assertStringContainsString( 'gtag("config", "G-TEST123"', $snippet );
+		$this->assertLessThan( strpos( $snippet, 'gtag( "event", "early" );' ), strpos( $snippet, 'function gtag(' ) );
+	}
+
+	/**
+	 * With two instances only the newest one adds its snippet.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_is_added_by_the_newest_instance_only() {
+		new WC_Google_Gtag_JS( [ 'ga_id' => 'G-OLD' ] );
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-NEW' ] );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringContainsString( 'gtag("config", "G-NEW"', $snippet );
+		$this->assertSame( 1, substr_count( $snippet, 'gtag("config"' ) );
+	}
+
+	/**
+	 * A store can remove one of the default modes. The rest has to be printed as a
+	 * list, or the snippet stops with an error before `config`.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_prints_a_list_when_a_consent_mode_is_removed() {
+		add_filter(
+			'woocommerce_ga_gtag_consent_modes',
+			function ( $modes ) {
+				$modes[] = [ 'analytics_storage' => 'denied' ];
+				unset( $modes[0] );
+				return $modes;
+			}
+		);
+
+		$gtag    = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringContainsString( 'const mode of [{"analytics_storage":"denied"}] ||', $snippet );
+	}
+
+	/**
 	 * Read the concatenated inline "after" data attached to a script handle.
 	 *
 	 * @param string $handle   The registered script handle.
@@ -272,6 +467,10 @@ class RegisterScripts extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private function get_inline_snippet( $handle, $position = 'after' ) {
+		if ( ! did_action( 'wp_enqueue_scripts' ) ) {
+			do_action( 'wp_enqueue_scripts' );
+		}
+
 		// query() returns false for an unregistered handle instead of raising an
 		// undefined-array-key warning like a direct registered[] access would.
 		$registered = wp_scripts()->query( $handle );

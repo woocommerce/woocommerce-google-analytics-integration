@@ -248,6 +248,30 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 					for ( const mode of %4$s || [] ) {
 						%2$s( "consent", "default", { "wait_for_update": 500, ...mode } );
 					}
+					// Apply the choice the visitor stored through the WP Consent API before gtag reads the config.
+					{
+						const consentCookiePrefix = %6$s;
+						const storedConsent = {};
+						for ( const [ category, types ] of Object.entries( consentCookiePrefix ? {
+							statistics: [ "analytics_storage" ],
+							marketing: [ "ad_storage", "ad_user_data", "ad_personalization" ],
+						} : {} ) ) {
+							const name = consentCookiePrefix + "_" + category + "=";
+							const cookie = document.cookie.split( ";" ).map( ( pair ) => pair.trim() ).find( ( pair ) => pair.startsWith( name ) );
+							const decision = cookie ? cookie.slice( name.length ) : "";
+							if ( decision ) {
+								types.forEach( ( type ) => {
+									storedConsent[ type ] = decision === "allow" ? "granted" : "denied";
+								} );
+							}
+						}
+						if ( Object.keys( storedConsent ).length ) {
+							%2$s( "consent", "update", storedConsent );
+							// The tracker script reads this, so it does not send the same update again.
+							window.wcGoogleAnalyticsIntegration = window.wcGoogleAnalyticsIntegration || {};
+							window.wcGoogleAnalyticsIntegration.storedConsent = storedConsent;
+						}
+					}
 					%2$s("js", new Date());
 					%2$s("set", "developer_id.%3$s", true);
 					// Report the page URL and referrer without order keys and other sensitive query parameters.
@@ -256,7 +280,8 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 					esc_js( $this->tracker_function_name() ),
 					esc_js( static::DEVELOPER_ID ),
 					wp_json_encode( $this->get_consent_modes(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
-					wp_json_encode( $this->get_site_tag_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
+					wp_json_encode( $this->get_site_tag_config(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+					wp_json_encode( self::get_consent_cookie_prefix(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
 				)
 			)
 		);
@@ -722,12 +747,60 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			),
 		);
 
+		if ( self::is_opt_in_declared() ) {
+			// Under opt-in, a visitor who has not consented is denied everywhere, not only in the
+			// regions above. Without this mode, `config` runs before the tracker script says so.
+			$consent_modes[] = array(
+				'analytics_storage'  => 'denied',
+				'ad_storage'         => 'denied',
+				'ad_user_data'       => 'denied',
+				'ad_personalization' => 'denied',
+			);
+		}
+
 		/**
 		 * Filters the default gtag consent mode configuration.
 		 *
 		 * @param array $consent_modes Array of default state configuration of consent mode.
 		 */
 		return apply_filters( 'woocommerce_ga_gtag_consent_modes', $consent_modes );
+	}
+
+	/**
+	 * Whether an extension declares, through the WP Consent API, that the site asks for consent first.
+	 *
+	 * Uses the same rule as the tracker script: any declared type that is not an opt-out one.
+	 *
+	 * @since x.x.x
+	 * @return bool
+	 */
+	private static function is_opt_in_declared(): bool {
+		if ( ! function_exists( 'wp_get_consent_type' ) ) {
+			return false;
+		}
+
+		$consent_type = wp_get_consent_type();
+
+		return is_string( $consent_type ) && '' !== $consent_type && false === strpos( $consent_type, 'optout' );
+	}
+
+	/**
+	 * Get the prefix of the cookies in which the WP Consent API stores the visitor's choices.
+	 *
+	 * The cookies are read in the browser, because the page can come from a cache.
+	 *
+	 * @since x.x.x
+	 * @return string The prefix, or an empty string when the WP Consent API is not active.
+	 */
+	private static function get_consent_cookie_prefix(): string {
+		if ( ! function_exists( 'wp_get_consent_type' ) ) {
+			return '';
+		}
+
+		/** This filter is documented in the WP Consent API plugin, inc/class-wp-consent-api-config.php. */
+		$prefix = apply_filters( 'wp_consent_cookie_prefix', 'wp_consent' );
+
+		return is_string( $prefix ) ? $prefix : '';
 	}
 
 	/**

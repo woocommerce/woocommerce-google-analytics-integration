@@ -355,6 +355,58 @@ class Configuration extends EventsDataTest {
 	}
 
 	/**
+	 * A declared opt-in type denies consent in every region, and an opt-out one does not.
+	 *
+	 * @dataProvider provide_consent_types
+	 *
+	 * @param string $consent_type   The type an extension declares through the WP Consent API.
+	 * @param int    $expected_modes The number of default consent modes.
+	 *
+	 * @return void
+	 */
+	public function test_get_consent_modes_follow_the_declared_consent_type( string $consent_type, int $expected_modes ) {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		$callback = function () use ( $consent_type ) {
+			return $consent_type;
+		};
+		add_filter( 'wp_get_consent_type', $callback );
+		$modes = $this->call_protected_method( new WC_Google_Gtag_JS(), 'get_consent_modes' );
+		remove_filter( 'wp_get_consent_type', $callback );
+
+		$this->assertCount( $expected_modes, $modes );
+		$this->assertArrayHasKey( 'region', $modes[0] );
+
+		if ( 2 === $expected_modes ) {
+			$this->assertSame(
+				[
+					'analytics_storage'  => 'denied',
+					'ad_storage'         => 'denied',
+					'ad_user_data'       => 'denied',
+					'ad_personalization' => 'denied',
+				],
+				$modes[1],
+				'The opt-in default should have no region, so it applies everywhere'
+			);
+		}
+	}
+
+	/**
+	 * Consent types and the number of default modes they give.
+	 *
+	 * @return array[]
+	 */
+	public function provide_consent_types(): array {
+		return [
+			'none declared'   => [ '', 1 ],
+			'opt-in'          => [ 'optin', 2 ],
+			'opt-in variant'  => [ 'optinstats', 2 ],
+			'opt-out'         => [ 'optout', 1 ],
+			'opt-out variant' => [ 'optoutstats', 1 ],
+		];
+	}
+
+	/**
 	 * Test that utm_nooverride adds the parameter to a URL.
 	 *
 	 * @return void

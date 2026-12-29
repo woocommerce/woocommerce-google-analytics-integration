@@ -107,6 +107,28 @@ class RegisterScripts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The stored choice is read from the cookies the WP Consent API writes, whose
+	 * prefix is filterable.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_reads_the_filtered_consent_cookie_prefix() {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		$callback = function () {
+			return 'my_consent';
+		};
+		add_filter( 'wp_consent_cookie_prefix', $callback );
+
+		$gtag    = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		remove_filter( 'wp_consent_cookie_prefix', $callback );
+
+		$this->assertStringContainsString( 'consentCookiePrefix = "my_consent"', $snippet );
+	}
+
+	/**
 	 * The tracker function name is filterable, and register_scripts() must honor
 	 * the override so the config call and the function definition stay in sync.
 	 *

@@ -63,7 +63,7 @@ const cleanUp = () => {
  *
  * @param {Object}   options               Test options.
  * @param {string}   options.cookie        The page's cookies.
- * @param {string}   [options.prefix]      The cookie prefix PHP prints, empty without the WP Consent API.
+ * @param {?string}  [options.prefix]      The cookie prefix PHP prints, null without the WP Consent API.
  * @param {string}   [options.consentType] The consent type the WP Consent API localizes.
  * @param {Object[]} [options.modes]       The default consent modes PHP prints.
  * @return {Array[]} The consent and config commands, in order, as [ command, action, state ].
@@ -101,7 +101,7 @@ const loadPage = ( {
 		`${ snippet }; return gtag;`
 	)( window, global.document, window.dataLayer );
 
-	if ( prefix ) {
+	if ( prefix !== null ) {
 		const getCookie = ( name ) =>
 			cookie
 				.split( '; ' )
@@ -195,10 +195,20 @@ test( 'A filtered cookie prefix is used', () => {
 	);
 } );
 
+test( 'An empty cookie prefix is a prefix too', () => {
+	assert.deepStrictEqual(
+		loadPage( { cookie: '_statistics=deny', prefix: '' } ),
+		[
+			[ 'consent', 'update', { analytics_storage: 'denied' } ],
+			[ 'config' ],
+		]
+	);
+} );
+
 test( 'Nothing is sent without a stored choice or without the WP Consent API', () => {
 	assert.deepStrictEqual( loadPage( { cookie: 'a=b' } ), [ [ 'config' ] ] );
 	assert.deepStrictEqual(
-		loadPage( { cookie: 'wp_consent_statistics=deny', prefix: '' } ),
+		loadPage( { cookie: 'wp_consent_statistics=deny', prefix: null } ),
 		[ [ 'config' ] ]
 	);
 } );

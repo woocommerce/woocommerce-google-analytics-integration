@@ -392,6 +392,26 @@ class Configuration extends EventsDataTest {
 	}
 
 	/**
+	 * The opt-in default is left out when the banner decides the type in the browser.
+	 *
+	 * @return void
+	 */
+	public function test_get_consent_modes_leave_a_browser_decided_type_to_the_tracker() {
+		require_once dirname( __DIR__ ) . '/wp-consent-api-stub.php';
+
+		$callback = function () {
+			return 'optin';
+		};
+		add_filter( 'wp_get_consent_type', $callback );
+		add_filter( 'wp_consent_api_waitfor_consent_hook', '__return_true' );
+		$modes = $this->call_protected_method( new WC_Google_Gtag_JS(), 'get_consent_modes' );
+		remove_filter( 'wp_consent_api_waitfor_consent_hook', '__return_true' );
+		remove_filter( 'wp_get_consent_type', $callback );
+
+		$this->assertCount( 1, $modes );
+	}
+
+	/**
 	 * Consent types and the number of default modes they give.
 	 *
 	 * @return array[]

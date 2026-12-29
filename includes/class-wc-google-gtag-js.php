@@ -252,7 +252,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 					{
 						const consentCookiePrefix = %6$s;
 						const storedConsent = {};
-						for ( const [ category, types ] of Object.entries( consentCookiePrefix ? {
+						for ( const [ category, types ] of Object.entries( consentCookiePrefix !== null ? {
 							statistics: [ "analytics_storage" ],
 							marketing: [ "ad_storage", "ad_user_data", "ad_personalization" ],
 						} : {} ) ) {
@@ -770,12 +770,20 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 * Whether an extension declares, through the WP Consent API, that the site asks for consent first.
 	 *
 	 * Uses the same rule as the tracker script: any declared type that is not an opt-out one.
+	 * Returns false when the type is only final in the browser.
 	 *
 	 * @since x.x.x
 	 * @return bool
 	 */
 	private static function is_opt_in_declared(): bool {
 		if ( ! function_exists( 'wp_get_consent_type' ) ) {
+			return false;
+		}
+
+		/** This filter is documented in the WP Consent API plugin, inc/api-functions.php. */
+		if ( apply_filters( 'wp_consent_api_waitfor_consent_hook', false ) ) {
+			// The banner picks the type per visitor in the browser, for example by country, and may
+			// turn this one into opt-out. A denied default could not be taken back then.
 			return false;
 		}
 
@@ -790,17 +798,17 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 * The cookies are read in the browser, because the page can come from a cache.
 	 *
 	 * @since x.x.x
-	 * @return string The prefix, or an empty string when the WP Consent API is not active.
+	 * @return string|null The prefix, or null when the WP Consent API is not active.
 	 */
-	private static function get_consent_cookie_prefix(): string {
+	private static function get_consent_cookie_prefix(): ?string {
 		if ( ! function_exists( 'wp_get_consent_type' ) ) {
-			return '';
+			return null;
 		}
 
 		/** This filter is documented in the WP Consent API plugin, inc/class-wp-consent-api-config.php. */
 		$prefix = apply_filters( 'wp_consent_cookie_prefix', 'wp_consent' );
 
-		return is_string( $prefix ) ? $prefix : '';
+		return is_string( $prefix ) ? $prefix : null;
 	}
 
 	/**

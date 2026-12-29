@@ -8,6 +8,7 @@ import {
 const checkoutPaymentMethodSelector = 'input[name="payment_method"]';
 const checkoutShippingMethodSelector =
 	'input[name^="shipping_method"], select[name^="shipping_method"]';
+const checkoutCartSelector = '#ga4w-checkout-cart';
 const classicCartItemSelector =
 	'.woocommerce-cart-form .woocommerce-cart-form__cart-item, .woocommerce-cart-form .cart_item';
 
@@ -152,24 +153,40 @@ export function classicTracking(
 	let cartSnapshot = cart;
 	const cartQuantityTrackedForms = new WeakSet();
 
-	const getCheckoutCart = () => {
-		const cartData = document.querySelector( '#ga4w-checkout-cart' )
-			?.dataset?.cart;
+	let refreshedCheckoutCart;
 
-		if ( cartData ) {
-			try {
-				const latestCart = JSON.parse( cartData );
+	const readCheckoutCart = ( root ) => {
+		try {
+			const latestCart = JSON.parse(
+				root.querySelector( checkoutCartSelector ).dataset.cart
+			);
 
-				if ( Array.isArray( latestCart?.items ) ) {
-					return latestCart;
-				}
-			} catch {
-				// Fall back to the original cart.
-			}
+			return Array.isArray( latestCart?.items ) ? latestCart : undefined;
+		} catch {
+			return undefined;
 		}
-
-		return cart;
 	};
+
+	const getCheckoutCart = () =>
+		readCheckoutCart( document ) ?? refreshedCheckoutCart ?? cart;
+
+	// A custom checkout layout can leave out the element WooCommerce would
+	// refresh, so keep the cart that comes with the response.
+	window
+		.jQuery?.( document.body )
+		?.on( 'updated_checkout', ( event, response ) => {
+			const fragment = response?.fragments?.[ checkoutCartSelector ];
+
+			if ( fragment ) {
+				refreshedCheckoutCart =
+					readCheckoutCart(
+						new window.DOMParser().parseFromString(
+							fragment,
+							'text/html'
+						)
+					) ?? refreshedCheckoutCart;
+			}
+		} );
 
 	const trackShippingInfo = ( shippingTier ) => {
 		shippingInfoTracked = true;

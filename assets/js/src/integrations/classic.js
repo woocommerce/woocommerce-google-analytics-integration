@@ -499,11 +499,10 @@ export function classicTracking(
 			return;
 		}
 
-		// Here WooCommerce's cart script applies the coupon alone and drops
-		// typed quantities. Without it, or on Enter in a quantity, they are saved.
+		// Here WooCommerce's cart script applies the coupon alone and drops typed
+		// quantities. It marks the button as clicked, but not for a click on markup inside it.
 		if (
-			submitter?.name === 'apply_coupon' &&
-			window.wc_cart_params &&
+			submitter?.matches( '[name="apply_coupon"][clicked="true"]' ) &&
 			document.querySelector( '.woocommerce-cart-form__contents' ) &&
 			! target.ownerDocument.activeElement?.matches( 'input.qty' )
 		) {

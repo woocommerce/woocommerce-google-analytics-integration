@@ -29,7 +29,7 @@ beforeEach( () => {
 			submitForm = listener;
 		},
 	};
-	globalThis.window = { wc_cart_params: {} };
+	globalThis.window = {};
 	globalThis.document = {
 		body: { addEventListener() {} },
 		activeElement: { matches: () => false },
@@ -51,10 +51,11 @@ afterEach( () => {
 /**
  * Type 4 over a cart quantity of 1, then submit the cart form.
  *
- * @param {string} button Name of the button that was clicked.
+ * @param {string}  button      Name of the button that was clicked.
+ * @param {boolean} [seen=true] Whether WooCommerce's cart script marked the button as clicked.
  * @return {Array[]} The events sent, as [ name, quantity ].
  */
-const submitWith = ( button ) => {
+const submitWith = ( button, seen = true ) => {
 	const sent = [];
 	classicTracking(
 		( name ) =>
@@ -63,7 +64,10 @@ const submitWith = ( button ) => {
 		{ cart: { items: [ line ] } }
 	);
 	submitForm( {
-		submitter: { name: button },
+		submitter: {
+			matches: ( selector ) =>
+				seen && selector === `[name="${ button }"][clicked="true"]`,
+		},
 		target: { ownerDocument: document },
 	} );
 	return sent;
@@ -76,7 +80,7 @@ test( 'applying a coupon does not track a typed quantity, which stays unsaved', 
 	] );
 } );
 
-test( 'pressing Enter in a quantity field tracks the saved quantity', () => {
+test( 'pressing Enter in a text quantity field tracks the saved quantity', () => {
 	document.activeElement.matches = ( selector ) => selector === 'input.qty';
 
 	assert.deepStrictEqual( submitWith( 'apply_coupon' ), [
@@ -84,10 +88,8 @@ test( 'pressing Enter in a quantity field tracks the saved quantity', () => {
 	] );
 } );
 
-test( 'applying a coupon tracks the quantity without the WooCommerce cart script', () => {
-	delete window.wc_cart_params;
-
-	assert.deepStrictEqual( submitWith( 'apply_coupon' ), [
+test( 'applying a coupon tracks the quantity when the WooCommerce cart script did not see the click', () => {
+	assert.deepStrictEqual( submitWith( 'apply_coupon', false ), [
 		[ 'add_to_cart', 3 ],
 	] );
 } );

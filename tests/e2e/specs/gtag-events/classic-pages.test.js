@@ -69,15 +69,14 @@ test.describe( 'GTag events on classic pages', () => {
 		} );
 	} );
 
-	test( '404 event redacts sensitive parameters from page URL and referrer', async ( {
+	test( 'page_not_found event is sent on a 404 page', async ( {
 		page,
 	} ) => {
 		await page.goto(
 			'shop?key=wc_order_referrer_secret&utm_source=referrer-test'
 		);
 
-		const referrer = page.url();
-		const event = trackGtagEvent( page, '404_not_found' );
+		const event = trackGtagEvent( page, 'page_not_found' );
 
 		await page.evaluate( () => {
 			const link = document.createElement( 'a' );
@@ -91,20 +90,17 @@ test.describe( 'GTag events on classic pages', () => {
 		await page.locator( '#test-404-link' ).click();
 
 		const request = await event;
-		const data = getEventData( request, '404_not_found' );
-		const label = data[ 'ep.event_label' ];
+		const data = getEventData( request, 'page_not_found' );
+		const pageLocation = new URL( data.dl );
+		const pageReferrer = new URL( data.dr );
 
-		expect( data[ 'ep.event_category' ] ).toEqual( 'error' );
-		expect( label ).toContain( 'p=999999999' );
-		expect( label ).toContain( 'utm_source=page-test' );
-		expect( label ).toContain( 'referrer: ' );
-		expect( label ).toContain( 'utm_source=referrer-test' );
-		expect( label ).toContain( new URL( referrer ).host );
-
-		expect( label ).not.toContain( 'wc_order_page_secret' );
-		expect( label ).not.toContain( 'wc_order_referrer_secret' );
+		expect( pageLocation.search ).toContain( 'p=999999999' );
+		expect( pageLocation.search ).toContain( 'utm_source=page-test' );
+		expect( pageReferrer.search ).toContain( 'utm_source=referrer-test' );
+		expect( pageLocation.search ).not.toContain( 'wc_order_page_secret' );
+		expect( pageReferrer.search ).not.toContain( 'wc_order_referrer_secret' );
+		expect( data[ 'ep.event_label' ] ).toBeUndefined();
 	} );
-
 	test( 'View item event is sent on a single product page', async ( {
 		page,
 	} ) => {

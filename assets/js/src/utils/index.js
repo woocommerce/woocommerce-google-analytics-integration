@@ -312,9 +312,21 @@ export const getProductFromID = ( search, products, cart ) => {
 /**
  * Get currency settings from our plugin's settings.
  *
- * @return {Object|undefined} Currency object with decimalSeparator, thousandSeparator, precision.
+ * @return {Object|undefined} Currency object with code, decimalSeparator, thousandSeparator, precision.
  */
 export const getCurrencySettings = () => window.ga4w?.settings?.currency;
+
+/**
+ * Get the currency a product's price is in. Store API products carry it, and
+ * products from the page data use the currency the page was shown in.
+ *
+ * @since x.x.x
+ *
+ * @param {Object} product The product.
+ * @return {string|undefined} The ISO 4217 currency code.
+ */
+export const getProductCurrency = ( product ) =>
+	product.prices?.currency_code ?? getCurrencySettings()?.code;
 
 /**
  * Parse a price string into a numeric value using currency settings.

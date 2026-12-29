@@ -607,6 +607,50 @@ test( 'add_to_cart and remove_from_cart send no items without a product', () => 
 	);
 } );
 
+test( 'product events send the store currency and the value of their items', () => {
+	window.ga4w.settings.currency = { code: 'RON' };
+	const product = cartItem( { quantity: undefined, totals: undefined } );
+	// 20.00 for three units: 6.67 × 3 would report 20.01.
+	const line = cartItem( { quantity: 3, totals: { line_total: '2000' } } );
+	const cases = {
+		view_item: [ events.view_item( { product } ), 15 ],
+		'add_to_cart, two units': [
+			events.add_to_cart( { product, quantity: 2 } ),
+			30,
+		],
+		'remove_from_cart, a whole line': [
+			events.remove_from_cart( { product: line } ),
+			20,
+		],
+	};
+
+	for ( const [ name, [ data, value ] ] of Object.entries( cases ) ) {
+		assert.strictEqual( data.currency, 'RON', name );
+		assert.strictEqual( data.value, value, name );
+	}
+	assert.strictEqual(
+		events.view_item_list( { products: [ product ] } ).currency,
+		'RON'
+	);
+} );
+
+test( 'the currency of a Store API product wins over the page currency', () => {
+	window.ga4w.settings.currency = { code: 'EUR' };
+	const product = cartItem( {
+		prices: {
+			price: '1200',
+			currency_code: 'JPY',
+			currency_minor_unit: 0,
+		},
+		totals: undefined,
+	} );
+
+	const data = events.add_to_cart( { product } );
+
+	assert.strictEqual( data.currency, 'JPY' );
+	assert.strictEqual( data.value, 2400 );
+} );
+
 test( 'purchase preserves discounted line revenue when unit prices cannot be divided evenly', () => {
 	const data = events.purchase( {
 		order: {

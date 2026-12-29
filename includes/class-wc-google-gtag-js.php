@@ -354,6 +354,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 						'events'                => $this->get_enabled_events_for_settings(),
 						'identifier'            => $this->get_setting( 'ga_product_identifier' ),
 						'currency'              => array(
+							'code'              => get_woocommerce_currency(),
 							'decimalSeparator'  => wc_get_price_decimal_separator(),
 							'thousandSeparator' => wc_get_price_thousand_separator(),
 							'precision'         => wc_get_price_decimals(),

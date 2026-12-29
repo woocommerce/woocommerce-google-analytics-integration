@@ -617,6 +617,29 @@ class WCGoogleGtagJS extends EventsDataTest {
 	}
 
 	/**
+	 * The page settings carry the currency code that events are sent with, also
+	 * when a multi-currency plugin changes it.
+	 *
+	 * @return void
+	 */
+	public function test_inline_settings_include_the_active_currency_code(): void {
+		add_filter(
+			'woocommerce_currency',
+			function () {
+				return 'RON';
+			}
+		);
+
+		$gtag = new WC_Google_Gtag_JS();
+		$gtag->inline_script_data();
+
+		$this->assertStringContainsString(
+			'"currency":{"code":"RON"',
+			implode( '', wp_scripts()->registered[ $gtag->data_script_handle ]->extra['after'] )
+		);
+	}
+
+	/**
 	 * Read the shared tracking singleton.
 	 *
 	 * @return \WC_Abstract_Google_Analytics_JS|null

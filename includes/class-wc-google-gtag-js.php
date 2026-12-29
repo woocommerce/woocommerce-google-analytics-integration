@@ -778,15 +778,12 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			$instance = self::$instance;
 
 			if ( $instance instanceof self ) {
-				$was_404_event_added = $instance->is_404_event_added;
-				$instance->settings  = $settings;
+				$instance->settings = $settings;
 				$instance->register_scripts();
 
-				// Restore the 404 event removed during script re-registration.
-				if ( $was_404_event_added ) {
-					$instance->is_404_event_added = false;
-					$instance->add_404_event();
-				}
+				// Re-evaluate 404 tracking with the updated settings.
+				$instance->is_404_event_added = false;
+				$instance->add_404_event();
 			}
 		}
 

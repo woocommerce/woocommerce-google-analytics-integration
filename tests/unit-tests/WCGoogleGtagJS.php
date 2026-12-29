@@ -478,6 +478,50 @@ class WCGoogleGtagJS extends EventsDataTest {
 	/**
 	 * Test 404 tracking when enabled.
 	 */
+	/**
+	 * Test that rehydration enables 404 tracking after the tracker was enqueued.
+	 *
+	 * @return void
+	 */
+	public function test_rehydration_enables_404_tracking_after_enqueue(): void {
+		$this->reset_gtag_instance();
+		wp_deregister_script( 'google-tag-manager' );
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'no' )
+		);
+
+		$gtag->enqueue_tracker();
+
+		$inline_before = implode(
+			"\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertStringNotContainsString( 'page_not_found', $inline_before );
+
+		WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+
+		$inline_after = implode(
+			"\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertSame(
+			1,
+			substr_count( $inline_after, 'page_not_found' )
+		);
+	}
+
+	/**
+	 * Test 404 tracking when enabled.
+	 *
+	 * @return void
+	 */
 	public function test_404_event_is_added_when_tracking_enabled(): void {
 		$this->go_to( '/?p=999999999' );
 		$this->assertTrue( is_404() );

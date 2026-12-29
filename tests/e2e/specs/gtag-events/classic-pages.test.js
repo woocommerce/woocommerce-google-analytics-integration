@@ -69,9 +69,7 @@ test.describe( 'GTag events on classic pages', () => {
 		} );
 	} );
 
-	test( 'page_not_found event is sent on a 404 page', async ( {
-		page,
-	} ) => {
+	test( 'page_not_found event is sent on a 404 page', async ( { page } ) => {
 		await page.goto(
 			'shop?key=wc_order_referrer_secret&utm_source=referrer-test'
 		);
@@ -98,7 +96,9 @@ test.describe( 'GTag events on classic pages', () => {
 		expect( pageLocation.search ).toContain( 'utm_source=page-test' );
 		expect( pageReferrer.search ).toContain( 'utm_source=referrer-test' );
 		expect( pageLocation.search ).not.toContain( 'wc_order_page_secret' );
-		expect( pageReferrer.search ).not.toContain( 'wc_order_referrer_secret' );
+		expect( pageReferrer.search ).not.toContain(
+			'wc_order_referrer_secret'
+		);
 		expect( data[ 'ep.event_label' ] ).toBeUndefined();
 	} );
 

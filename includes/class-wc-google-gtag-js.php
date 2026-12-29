@@ -25,6 +25,9 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	/** @var string $script_data Data required for frontend event tracking */
 	private $script_data = array();
 
+	/** @var bool Whether the 404 event has been added. */
+	private $is_404_event_added = false;
+
 	/** @var array $mappings A map of the GA4 events and the classic WooCommerce hooks that trigger them */
 	private $mappings = array(
 		'actions' => array(
@@ -283,9 +286,37 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 */
 	public function enqueue_tracker(): void {
 		wp_enqueue_script( 'google-tag-manager' );
+
 		// tracker.js needs to be executed ASAP, the remaining bits for main.js could be deferred,
 		// but to reduce the traffic, we ship it all together.
+
 		wp_enqueue_script( $this->script_handle );
+
+		$this->add_404_event();
+	}
+
+	/**
+	 * Add the 404 tracking event when enabled.
+	 *
+	 * @return void
+	 */
+	private function add_404_event(): void {
+		if (
+			! $this->is_404_event_added &&
+			'yes' === $this->get_setting( 'ga_404_tracking_enabled' ) &&
+			is_404()
+		) {
+			wp_add_inline_script(
+				$this->gtag_script_handle,
+				sprintf(
+					'%s( "event", "page_not_found", { "event_category": "error" } );',
+					esc_js( $this->tracker_function_name() )
+				),
+				'after'
+			);
+
+			$this->is_404_event_added = true;
+		}
 	}
 
 	/**
@@ -744,8 +775,16 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			// settings before the integration supplied the real ones. Rehydrate so later
 			// reads (e.g. enabled events, product identifier) reflect the current settings,
 			// and re-register the scripts so the baked-in ga_id / config match them too.
-			self::$instance->settings = $settings;
-			self::$instance->register_scripts();
+			$instance = self::$instance;
+
+			if ( $instance instanceof self ) {
+				$instance->settings = $settings;
+				$instance->register_scripts();
+
+				// Re-evaluate 404 tracking with the updated settings.
+				$instance->is_404_event_added = false;
+				$instance->add_404_event();
+			}
 		}
 
 		return self::$instance;

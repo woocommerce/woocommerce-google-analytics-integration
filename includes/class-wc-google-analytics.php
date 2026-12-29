@@ -140,8 +140,7 @@ class WC_Google_Analytics extends WC_Integration {
 			),
 			'ga_404_tracking_enabled'                 => array(
 				'label'         => __( 'Track 404 (Not found) Errors', 'woocommerce-google-analytics-integration' ),
-				/* translators: Read more link */
-				'description'   => sprintf( __( 'Enable this to find broken or dead links. An "Event" with category "Error" and action "404 Not Found" will be created in Google Analytics for each incoming pageview to a non-existing page. By setting up a "Custom Goal" for these events within Google Analytics you can find out where broken links originated from (the referrer). %1$sRead how to set up a goal%2$s.', 'woocommerce-google-analytics-integration' ), '<a href="https://support.google.com/analytics/answer/1032415" target="_blank">', '</a>' ),
+				'description'   => __( 'Enable this to track visits to pages that do not exist. When enabled, the plugin sends the GA4 event "page_not_found" for each 404 page view. You can use the Event name dimension in your Google Analytics 4 reports to identify these visits.', 'woocommerce-google-analytics-integration' ),
 				'type'          => 'checkbox',
 				'checkboxgroup' => '',
 				'default'       => 'yes',

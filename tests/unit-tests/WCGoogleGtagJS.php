@@ -459,17 +459,160 @@ class WCGoogleGtagJS extends EventsDataTest {
 		$this->reset_gtag_instance();
 		wp_deregister_script( 'google-tag-manager' );
 
-		// Bootstrap with empty settings: the GTM URL carries no measurement id.
-		WC_Google_Gtag_JS::get_instance();
-		$this->assertStringNotContainsString( 'id=G-', wp_scripts()->registered['google-tag-manager']->src );
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
 
-		// The integration later supplies the real settings.
-		WC_Google_Gtag_JS::get_instance( array( 'ga_id' => 'G-1234567890' ) );
+		// Bootstrap with 404 tracking enabled but without a measurement ID.
+		$gtag = WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+
+		$this->assertStringNotContainsString(
+			'id=G-',
+			wp_scripts()->registered['google-tag-manager']->src
+		);
+
+		// Queue the 404 event before the instance is rehydrated.
+		$gtag->enqueue_tracker();
+
+		$inline_before = implode(
+			"\\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertStringContainsString( 'page_not_found', $inline_before );
+
+		// Rehydration must restore the previously queued event.
+		WC_Google_Gtag_JS::get_instance(
+			array(
+				'ga_id'                   => 'G-1234567890',
+				'ga_404_tracking_enabled' => 'yes',
+			)
+		);
 
 		$this->assertStringContainsString(
 			'id=G-1234567890',
-			wp_scripts()->registered['google-tag-manager']->src,
-			'Rehydration should re-register the gtag script with the new ga_id'
+			wp_scripts()->registered['google-tag-manager']->src
+		);
+
+		$inline_after = implode(
+			"\\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertSame(
+			1,
+			substr_count( $inline_after, 'page_not_found' ),
+			'Rehydration should preserve the 404 event exactly once.'
+		);
+	}
+
+	/**
+	 * Test 404 tracking when enabled.
+	 */
+	/**
+	 * Test that rehydration enables 404 tracking after the tracker was enqueued.
+	 *
+	 * @return void
+	 */
+	public function test_rehydration_enables_404_tracking_after_enqueue(): void {
+		$this->reset_gtag_instance();
+		wp_deregister_script( 'google-tag-manager' );
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'no' )
+		);
+
+		$gtag->enqueue_tracker();
+
+		$inline_before = implode(
+			"\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertStringNotContainsString( 'page_not_found', $inline_before );
+
+		WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+
+		$inline_after = implode(
+			"\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertSame(
+			1,
+			substr_count( $inline_after, 'page_not_found' )
+		);
+	}
+
+	/**
+	 * Test 404 tracking when enabled.
+	 *
+	 * @return void
+	 */
+	public function test_404_event_is_added_when_tracking_enabled(): void {
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringContainsString(
+			'page_not_found',
+			implode( "\n", (array) $inline )
+		);
+
+		$this->assertStringContainsString(
+			'"event_category": "error"',
+			implode( "\n", (array) $inline )
+		);
+	}
+
+	/**
+	 * Test 404 tracking when disabled.
+	 */
+	public function test_404_event_is_not_added_when_tracking_disabled(): void {
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'no' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringNotContainsString(
+			'page_not_found',
+			implode( "\n", (array) $inline )
+		);
+	}
+
+	/**
+	 * Test that normal pages do not send 404 events.
+	 */
+	public function test_404_event_is_not_added_on_normal_page(): void {
+		$this->go_to( '/' );
+		$this->assertFalse( is_404() );
+
+		$gtag = new WC_Google_Gtag_JS(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+		$gtag->enqueue_tracker();
+
+		$inline = wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' );
+
+		$this->assertStringNotContainsString(
+			'page_not_found',
+			implode( "\n", (array) $inline )
 		);
 	}
 

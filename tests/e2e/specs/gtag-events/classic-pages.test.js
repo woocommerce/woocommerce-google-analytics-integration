@@ -69,6 +69,39 @@ test.describe( 'GTag events on classic pages', () => {
 		} );
 	} );
 
+	test( 'page_not_found event is sent on a 404 page', async ( { page } ) => {
+		await page.goto(
+			'shop?key=wc_order_referrer_secret&utm_source=referrer-test'
+		);
+
+		const event = trackGtagEvent( page, 'page_not_found' );
+
+		await page.evaluate( () => {
+			const link = document.createElement( 'a' );
+			link.id = 'test-404-link';
+			link.href =
+				'/?p=999999999&key=wc_order_page_secret&utm_source=page-test';
+			link.textContent = 'Open missing page';
+			document.body.appendChild( link );
+		} );
+
+		await page.locator( '#test-404-link' ).click();
+
+		const request = await event;
+		const data = getEventData( request, 'page_not_found' );
+		const pageLocation = new URL( data.dl );
+		const pageReferrer = new URL( data.dr );
+
+		expect( pageLocation.search ).toContain( 'p=999999999' );
+		expect( pageLocation.search ).toContain( 'utm_source=page-test' );
+		expect( pageReferrer.search ).toContain( 'utm_source=referrer-test' );
+		expect( pageLocation.search ).not.toContain( 'wc_order_page_secret' );
+		expect( pageReferrer.search ).not.toContain(
+			'wc_order_referrer_secret'
+		);
+		expect( data[ 'ep.event_label' ] ).toBeUndefined();
+	} );
+
 	test( 'View item event is sent on a single product page', async ( {
 		page,
 	} ) => {

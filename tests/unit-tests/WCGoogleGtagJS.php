@@ -459,6 +459,11 @@ class WCGoogleGtagJS extends EventsDataTest {
 			'page_not_found',
 			implode( "\n", (array) $inline )
 		);
+
+		$this->assertStringContainsString(
+			'"event_category": "error"',
+			implode( "\n", (array) $inline )
+		);
 	}
 
 	/**

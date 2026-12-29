@@ -301,7 +301,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			wp_add_inline_script(
 				$this->gtag_script_handle,
 				sprintf(
-					'%s( "event", "page_not_found" );',
+					'%s( "event", "page_not_found", { "event_category": "error" } );',
 					esc_js( $this->tracker_function_name() )
 				),
 				'after'

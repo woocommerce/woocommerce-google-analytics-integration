@@ -241,15 +241,34 @@ class AddToCartRedirectSurvival extends EventsDataTest {
 		);
 		$product = WC_Helper_Product::create_simple_product();
 
-		$this->assertSame( [ 'a' => 'b' ], $gtag->add_added_to_cart_fragment( [ 'a' => 'b' ] ), 'A refresh without an add should not change' );
+		$this->assertSame( [ 'a' => 'b' ], apply_filters( 'woocommerce_add_to_cart_fragments', [ 'a' => 'b' ] ), 'A refresh without an add should not change' );
 
 		$gtag->capture_added_to_cart( 'mock-key', $product->get_id(), 3, 0, [] );
-		$fragments = $gtag->add_added_to_cart_fragment( [ 'a' => 'b' ] );
+		$fragments = apply_filters( 'woocommerce_add_to_cart_fragments', [ 'a' => 'b' ] );
 		$added     = json_decode( $fragments['#ga4w-added-to-cart'], true );
 
 		$this->assertSame( 'b', $fragments['a'] );
 		$this->assertCount( 1, $added );
 		$this->assertSame( $product->get_id(), $added[0]['id'] );
 		$this->assertSame( 3, $added[0]['quantity'] );
+	}
+
+	/**
+	 * With add to cart events turned off, the response stays as it is.
+	 *
+	 * @return void
+	 */
+	public function test_ajax_fragments_stay_unchanged_when_the_event_is_disabled() {
+		$gtag    = new WC_Google_Gtag_JS(
+			[
+				'ga_product_identifier'     => 'product_id',
+				'ga_event_tracking_enabled' => 'no',
+			]
+		);
+		$product = WC_Helper_Product::create_simple_product();
+
+		$gtag->capture_added_to_cart( 'mock-key', $product->get_id(), 3, 0, [] );
+
+		$this->assertSame( [ 'a' => 'b' ], apply_filters( 'woocommerce_add_to_cart_fragments', [ 'a' => 'b' ] ) );
 	}
 }

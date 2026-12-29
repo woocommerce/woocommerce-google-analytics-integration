@@ -396,6 +396,47 @@ class RegisterScripts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A filter can return the snippet inside script tags. WordPress prints its own
+	 * tags, so these are removed. The snippet still goes first.
+	 *
+	 * @expectedIncorrectUsage wp_add_inline_script
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_from_filter_loses_its_script_tags() {
+		add_filter(
+			'woocommerce_gtag_snippet',
+			function ( $snippet ) {
+				return '<script>' . $snippet . '</script>';
+			}
+		);
+
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+		wp_add_inline_script( $gtag->gtag_script_handle, 'gtag( "event", "early" );' );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringNotContainsString( 'script>', $snippet );
+		$this->assertStringContainsString( 'gtag("config", "G-TEST123"', $snippet );
+		$this->assertLessThan( strpos( $snippet, 'gtag( "event", "early" );' ), strpos( $snippet, 'function gtag(' ) );
+	}
+
+	/**
+	 * With two instances only the newest one adds its snippet.
+	 *
+	 * @return void
+	 */
+	public function test_inline_snippet_is_added_by_the_newest_instance_only() {
+		new WC_Google_Gtag_JS( [ 'ga_id' => 'G-OLD' ] );
+		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-NEW' ] );
+
+		$snippet = $this->get_inline_snippet( $gtag->gtag_script_handle );
+
+		$this->assertStringContainsString( 'gtag("config", "G-NEW"', $snippet );
+		$this->assertSame( 1, substr_count( $snippet, 'gtag("config"' ) );
+	}
+
+	/**
 	 * A store can remove one of the default modes. The rest has to be printed as a
 	 * list, or the snippet stops with an error before `config`.
 	 *

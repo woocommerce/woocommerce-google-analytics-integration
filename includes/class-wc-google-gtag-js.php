@@ -271,7 +271,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	 */
 	public function add_gtag_snippet(): void {
 		$script = wp_scripts()->query( $this->gtag_script_handle );
-		if ( $this->gtag_snippet_added || ! $script ) {
+		if ( self::$instance !== $this || $this->gtag_snippet_added || ! $script ) {
 			return;
 		}
 
@@ -326,8 +326,10 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 
 		// Other extensions can have added inline scripts since the registration. The snippet
 		// defines gtag, so it goes before them.
-		$later_scripts = (array) ( $script->extra['after'] ?? array() );
-		$script->add_data( 'after', array_values( array_filter( array_merge( array( $snippet ), $later_scripts ) ) ) );
+		$later_scripts          = (array) ( $script->extra['after'] ?? array() );
+		$script->extra['after'] = array();
+		wp_add_inline_script( $this->gtag_script_handle, $snippet );
+		$script->extra['after'] = array_merge( $script->extra['after'], $later_scripts );
 	}
 
 	/**

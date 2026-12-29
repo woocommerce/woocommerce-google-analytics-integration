@@ -29,9 +29,6 @@ abstract class WC_Abstract_Google_Analytics_JS {
 	/** @var array|null Formatted product data captured during the current request's woocommerce_add_to_cart action. */
 	protected $pending_added_to_cart = null;
 
-	/** @var bool Whether this request was already kept out of page caches. */
-	private $cart_page_caching_prevented = false;
-
 	/**
 	 * Constructor
 	 * To be called from child classes to setup event data
@@ -71,9 +68,9 @@ abstract class WC_Abstract_Google_Analytics_JS {
 	 * @return void
 	 */
 	public function attach_event_data(): void {
-		// Same priority as WooCommerce, so sites can still change the headers after it.
-		add_filter( 'wp_headers', array( $this, 'prevent_cart_page_caching' ), 5 );
-		add_action( 'template_redirect', array( $this, 'prevent_late_cart_page_caching' ), PHP_INT_MAX );
+		// Twice, because on `template_redirect` plugins can print their own page, fill the cart or change headers.
+		add_action( 'wp', array( $this, 'prevent_cart_page_caching' ), PHP_INT_MAX );
+		add_action( 'template_redirect', array( $this, 'prevent_cart_page_caching' ), PHP_INT_MAX );
 
 		add_action(
 			'wp_head',
@@ -153,66 +150,44 @@ abstract class WC_Abstract_Google_Analytics_JS {
 	}
 
 	/**
-	 * Keep pages that print cart data out of page caches, the way
-	 * WooCommerce does for its Cart and Checkout pages.
-	 *
-	 * @since x.x.x
-	 *
-	 * @param array $headers Headers to be sent.
-	 *
-	 * @return array
-	 */
-	public function prevent_cart_page_caching( $headers ): array {
-		$headers = (array) $headers;
-
-		if ( ! $this->has_cart_data() ) {
-			return $headers;
-		}
-
-		$this->cart_page_caching_prevented = true;
-		WC_Cache_Helper::set_nocache_constants();
-
-		$had_no_store = false !== stripos( $headers['Cache-Control'] ?? '', 'no-store' );
-		$headers      = array_merge( $headers, wp_get_nocache_headers() );
-
-		// Like WooCommerce, let guests keep instant back/forward navigation.
-		if ( isset( $headers['Cache-Control'] ) && ! $had_no_store && ! is_user_logged_in() ) {
-			$directives               = preg_split( '/\s*,\s*/', $headers['Cache-Control'] ) ?: array();
-			$headers['Cache-Control'] = implode( ', ', array_diff( $directives, array( 'no-store' ) ) );
-		}
-
-		return $headers;
-	}
-
-	/**
-	 * Cover carts that were filled after WordPress sent its headers, for example
-	 * by a plugin that adds a free gift on `template_redirect`.
+	 * Keep pages that print cart data out of page caches.
 	 *
 	 * @since x.x.x
 	 *
 	 * @return void
 	 */
-	public function prevent_late_cart_page_caching(): void {
-		if ( $this->cart_page_caching_prevented ) {
+	public function prevent_cart_page_caching(): void {
+		$header = $this->get_cart_page_cache_header( headers_list() );
+
+		if ( ! $header ) {
 			return;
 		}
 
-		$headers = array();
-		foreach ( headers_list() as $header ) {
-			if ( 0 === stripos( $header, 'Cache-Control:' ) ) {
-				$headers['Cache-Control'] = trim( substr( $header, strlen( 'Cache-Control:' ) ) );
-			}
+		WC_Cache_Helper::set_nocache_constants();
+
+		if ( ! headers_sent() ) {
+			header( $header );
+		}
+	}
+
+	/**
+	 * Get the caching header for a page that prints cart data.
+	 *
+	 * @since x.x.x
+	 *
+	 * @param string[] $headers Headers set so far.
+	 *
+	 * @return string Empty when the page prints no cart data.
+	 */
+	public function get_cart_page_cache_header( array $headers ): string {
+		if ( ! $this->has_cart_data() ) {
+			return '';
 		}
 
-		$headers = array_filter( $this->prevent_cart_page_caching( $headers ) );
+		// `no-store` stops instant back/forward navigation, so only keep it where it already was.
+		$no_store = preg_grep( '/^Cache-Control:.*no-store/i', $headers ) ? ', no-store' : '';
 
-		if ( headers_sent() ) {
-			return;
-		}
-
-		foreach ( $headers as $name => $value ) {
-			header( "{$name}: {$value}" );
-		}
+		return 'Cache-Control: no-cache, must-revalidate, max-age=0, private' . $no_store;
 	}
 
 	/**

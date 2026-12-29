@@ -5,13 +5,16 @@ namespace GoogleAnalyticsIntegration\Tests;
 use WC_Google_Gtag_JS;
 
 /**
- * Unit tests for the caching headers of pages that print cart data.
+ * Unit tests for the caching header of pages that print cart data.
  *
  * @package GoogleAnalyticsIntegration\Tests
  */
 class CartPageHeaders extends EventsDataTest {
 
 	use ResetsGtagInstance;
+
+	/** @var string */
+	private const NOT_CACHED = 'Cache-Control: no-cache, must-revalidate, max-age=0, private';
 
 	/** @var WC_Google_Gtag_JS */
 	private $gtag;
@@ -24,7 +27,6 @@ class CartPageHeaders extends EventsDataTest {
 	public function set_up() {
 		parent::set_up();
 		$this->gtag = new WC_Google_Gtag_JS( [ 'ga_product_identifier' => 'product_id' ] );
-		wp_set_current_user( 0 );
 		WC()->cart->empty_cart();
 		WC()->session->__unset( '_ga_pending_added_to_cart' );
 	}
@@ -42,70 +44,42 @@ class CartPageHeaders extends EventsDataTest {
 	}
 
 	/**
-	 * Without cart data there is nothing that can go out of date, so the headers stay as they are.
+	 * Without cart data there is nothing that can go out of date, so no header is sent.
 	 *
 	 * @return void
 	 */
 	public function test_page_without_cart_data_stays_cacheable() {
-		$headers = [ 'Cache-Control' => 'public, max-age=600' ];
-
-		$this->assertSame( $headers, $this->gtag->prevent_cart_page_caching( $headers ) );
-	}
-
-	/**
-	 * The headers are changed through WordPress's own filter.
-	 *
-	 * @return void
-	 */
-	public function test_wp_headers_filter_applies_the_cart_page_headers() {
-		WC()->cart->add_to_cart( $this->get_product()->get_id() );
-
-		$headers = apply_filters( 'wp_headers', [ 'Cache-Control' => 'public, max-age=600' ] );
-
-		$this->assertStringContainsString( 'no-cache', $headers['Cache-Control'] );
-		$this->assertStringNotContainsString( 'public', $headers['Cache-Control'] );
-	}
-
-	/**
-	 * A `no-store` that was already there, such as on password protected posts, is kept.
-	 *
-	 * @return void
-	 */
-	public function test_existing_no_store_is_kept() {
-		WC()->cart->add_to_cart( $this->get_product()->get_id() );
-
-		$headers = $this->gtag->prevent_cart_page_caching( [ 'Cache-Control' => 'no-cache, no-store, private' ] );
-
-		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
-	}
-
-	/**
-	 * Logged-in shoppers get WordPress's full set of directives.
-	 *
-	 * @return void
-	 */
-	public function test_logged_in_shopper_gets_no_store() {
-		wp_set_current_user( $this->get_customer()->get_id() );
-		WC()->cart->add_to_cart( $this->get_product()->get_id() );
-
-		$headers = $this->gtag->prevent_cart_page_caching( [] );
-
-		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertSame( '', $this->gtag->get_cart_page_cache_header( [ 'Cache-Control: public, max-age=600' ] ) );
 	}
 
 	/**
 	 * A page with items in the cart is kept out of page caches, without blocking
-	 * the browser's back/forward cache for guests.
+	 * the browser's back/forward cache.
 	 *
 	 * @return void
 	 */
 	public function test_page_with_cart_items_is_not_cached() {
 		WC()->cart->add_to_cart( $this->get_product()->get_id() );
 
-		$headers = $this->gtag->prevent_cart_page_caching( [ 'Cache-Control' => 'public, max-age=600' ] );
+		$this->assertSame( self::NOT_CACHED, $this->gtag->get_cart_page_cache_header( [ 'Cache-Control: public, max-age=600' ] ) );
 
-		$this->assertSame( 'no-cache, must-revalidate, max-age=0, private', $headers['Cache-Control'] );
+		$this->gtag->prevent_cart_page_caching();
 		$this->assertTrue( DONOTCACHEPAGE );
+	}
+
+	/**
+	 * A `no-store` that was already there, such as for logged-in shoppers and on
+	 * password protected posts, is kept.
+	 *
+	 * @return void
+	 */
+	public function test_existing_no_store_is_kept() {
+		WC()->cart->add_to_cart( $this->get_product()->get_id() );
+
+		$this->assertSame(
+			self::NOT_CACHED . ', no-store',
+			$this->gtag->get_cart_page_cache_header( [ 'cache-control: private, no-store', 'Cache-Control: max-age=600' ] )
+		);
 	}
 
 	/**
@@ -116,9 +90,7 @@ class CartPageHeaders extends EventsDataTest {
 	public function test_page_with_a_coupon_and_no_items_is_not_cached() {
 		WC()->cart->set_applied_coupons( [ 'save10' ] );
 
-		$headers = $this->gtag->prevent_cart_page_caching( [] );
-
-		$this->assertSame( 'no-cache, must-revalidate, max-age=0, private', $headers['Cache-Control'] );
+		$this->assertSame( self::NOT_CACHED, $this->gtag->get_cart_page_cache_header( [] ) );
 	}
 
 	/**
@@ -130,8 +102,21 @@ class CartPageHeaders extends EventsDataTest {
 	public function test_page_with_a_product_waiting_in_the_session_is_not_cached() {
 		WC()->session->set( '_ga_pending_added_to_cart', [ 'id' => 1 ] );
 
-		$headers = $this->gtag->prevent_cart_page_caching( [] );
+		$this->assertSame( self::NOT_CACHED, $this->gtag->get_cart_page_cache_header( [] ) );
+	}
 
-		$this->assertSame( 'no-cache, must-revalidate, max-age=0, private', $headers['Cache-Control'] );
+	/**
+	 * A plugin can fill the cart on `template_redirect`, after the first check.
+	 *
+	 * @return void
+	 */
+	public function test_page_with_a_cart_filled_late_is_not_cached() {
+		$check = [ $this->gtag, 'prevent_cart_page_caching' ];
+		$this->assertSame( PHP_INT_MAX, has_action( 'wp', $check ) );
+		$this->assertSame( PHP_INT_MAX, has_action( 'template_redirect', $check ) );
+
+		$this->assertSame( '', $this->gtag->get_cart_page_cache_header( [] ) );
+		WC()->cart->add_to_cart( $this->get_product()->get_id() );
+		$this->assertSame( self::NOT_CACHED, $this->gtag->get_cart_page_cache_header( [] ) );
 	}
 }

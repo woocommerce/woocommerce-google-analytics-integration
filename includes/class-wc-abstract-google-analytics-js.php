@@ -91,6 +91,7 @@ abstract class WC_Abstract_Google_Analytics_JS {
 		// Stash the formatted product in the WC session so the next request can re-emit it. Issue #427 / STORMA-42.
 		add_filter( 'woocommerce_add_to_cart_redirect', array( $this, 'persist_added_to_cart_for_redirect' ), 10, 2 );
 		add_action( 'woocommerce_ajax_added_to_cart', array( $this, 'persist_added_to_cart_for_ajax_redirect' ) );
+		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'add_added_to_cart_fragment' ) );
 
 		// On the redirected page, restore the captured event data and mark add_to_cart for firing.
 		add_action( 'wp_head', array( $this, 'restore_added_to_cart_from_session' ), 1 );
@@ -585,6 +586,32 @@ abstract class WC_Abstract_Google_Analytics_JS {
 		if ( 'yes' === get_option( 'woocommerce_cart_redirect_after_add' ) ) {
 			$this->persist_pending_added_to_cart();
 		}
+	}
+
+	/**
+	 * Send the products added in this request along with the AJAX add-to-cart response.
+	 *
+	 * The page only has data for the first products of a list, up to `woocommerce_ga_max_product_list_items`,
+	 * and none for products a filter or infinite scroll loaded later. No element matches the key, so
+	 * WooCommerce does not put the value on the page. The tracker script reads it from the
+	 * `added_to_cart` event.
+	 *
+	 * @since x.x.x
+	 * @param array $fragments Cart fragments, keyed by selector.
+	 * @return array
+	 */
+	public function add_added_to_cart_fragment( $fragments ): array {
+		$fragments = is_array( $fragments ) ? $fragments : array();
+
+		if ( ! $this->pending_added_to_cart || 'yes' !== $this->get_setting( 'ga_event_tracking_enabled' ) ) {
+			return $fragments;
+		}
+
+		$products = isset( $this->pending_added_to_cart[0] ) ? $this->pending_added_to_cart : array( $this->pending_added_to_cart );
+
+		$fragments['#ga4w-added-to-cart'] = wp_json_encode( $products, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES );
+
+		return $fragments;
 	}
 
 	/**

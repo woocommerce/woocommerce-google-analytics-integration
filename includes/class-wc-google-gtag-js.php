@@ -93,7 +93,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 	private function get_checkout_cart_fragment(): string {
 		return sprintf(
 			'<div id="ga4w-checkout-cart" hidden data-cart="%s"></div>',
-			esc_attr( wp_json_encode( $this->get_formatted_cart() ) ?: '' )
+			wc_esc_json( wp_json_encode( $this->get_formatted_cart() ) ?: '' )
 		);
 	}
 
@@ -263,13 +263,13 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 
 		wp_enqueue_script( $this->gtag_script_handle );
 
+		// The tracker calls the function defined by the inline snippet on `gtag_script_handle`,
+		// not gtag.js. Depending on `google-tag-manager` would make WordPress print the async
+		// gtag.js as a blocking script.
 		wp_register_script(
 			$this->script_handle,
 			Plugin::get_instance()->get_js_asset_url( 'main.js' ),
-			array(
-				...Plugin::get_instance()->get_js_asset_dependencies( 'main' ),
-				'google-tag-manager',
-			),
+			Plugin::get_instance()->get_js_asset_dependencies( 'main' ),
 			Plugin::get_instance()->get_js_asset_version( 'main' ),
 			true
 		);

@@ -247,17 +247,20 @@ class RegisterScripts extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The main bundle must depend on the gtag library so gtag is defined before
-	 * the tracker runs.
+	 * The main bundle must not depend on the async gtag library. The tracker calls
+	 * the function defined by the inline snippet, and a dependent without a loading
+	 * strategy makes WordPress print gtag.js as a blocking script.
 	 *
 	 * @return void
 	 */
-	public function test_main_script_depends_on_google_tag_manager() {
+	public function test_main_script_does_not_block_google_tag_manager() {
 		$gtag = new WC_Google_Gtag_JS( [ 'ga_id' => 'G-TEST123' ] );
+
+		$this->assertSame( 'async', wp_scripts()->get_data( 'google-tag-manager', 'strategy' ), 'The gtag library should stay registered as async' );
 
 		$registered = wp_scripts()->query( $gtag->script_handle );
 		$this->assertNotFalse( $registered, 'The main script should be registered' );
-		$this->assertContains( 'google-tag-manager', $registered->deps, 'The main script should depend on the gtag library' );
+		$this->assertNotContains( 'google-tag-manager', $registered->deps, 'The main script must not make the async gtag library blocking' );
 	}
 
 	/**

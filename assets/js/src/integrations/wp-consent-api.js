@@ -30,16 +30,8 @@ export const setCurrentConsentState = ( {
 		return;
 	}
 
-	// Read the declared type before the fallback below defines one, otherwise a site
-	// that declares opt-out through `wp_get_consent_type()` would be read as opt-in.
 	const consentType = getConsentType();
 	const optIn = consentType !== '' && ! consentType.includes( 'optout' );
-
-	if ( consentType === '' ) {
-		// Nothing declares a consent type, so assume opt-in as this integration always
-		// has, which is what makes `wp_has_consent()` honour the cookies a banner sets.
-		window.wp_consent_type = 'optin';
-	}
 
 	const consentState = {};
 
@@ -51,8 +43,8 @@ export const setCurrentConsentState = ( {
 
 		let state;
 		if ( decision !== '' ) {
-			// eslint-disable-next-line no-undef -- `wp_has_consent` is defined by the WP Consent API plugin.
-			state = wp_has_consent( category ) ? 'granted' : 'denied';
+			// `wp_has_consent()` ignores the stored choice when no consent type is declared.
+			state = decision === 'allow' ? 'granted' : 'denied';
 		} else if ( optIn ) {
 			// No decision yet under opt-in means no consent: say so explicitly
 			// instead of leaving gtag on whatever default applies to the region.

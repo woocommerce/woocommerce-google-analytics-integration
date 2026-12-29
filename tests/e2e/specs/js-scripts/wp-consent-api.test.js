@@ -23,11 +23,21 @@ test.describe( 'WP Consent API Integration', () => {
 		await clearSettings();
 	} );
 
-	test( 'window.wp_consent_type is set to `optin`', async ( { page } ) => {
+	test( 'An undeclared consent type is left undeclared for other plugins', async ( {
+		page,
+	} ) => {
 		await page.goto( 'shop' );
 
-		const consentType = await page.evaluate( () => window.wp_consent_type );
-		await expect( consentType ).toEqual( 'optin' );
+		const consent = await page.evaluate( () => ( {
+			ready: Boolean( window.ga4w?.formatters ),
+			type: typeof window.wp_consent_type,
+			statistics: window.wp_has_consent( 'statistics' ),
+		} ) );
+		expect( consent ).toEqual( {
+			ready: true,
+			type: 'undefined',
+			statistics: true,
+		} );
 	} );
 
 	test( 'Consent update granting `analytics_storage` is sent when WP Consent API `statistics` category is `allowed`', async ( {

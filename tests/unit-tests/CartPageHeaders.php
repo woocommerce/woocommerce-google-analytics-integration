@@ -14,7 +14,7 @@ class CartPageHeaders extends EventsDataTest {
 	use ResetsGtagInstance;
 
 	/** @var string */
-	private const NOT_CACHED = 'Cache-Control: no-cache, must-revalidate, max-age=0, private';
+	private const NOT_CACHED = 'Cache-Control: no-cache, must-revalidate, max-age=0, private, no-store';
 
 	/** @var WC_Google_Gtag_JS */
 	private $gtag;
@@ -53,8 +53,8 @@ class CartPageHeaders extends EventsDataTest {
 	}
 
 	/**
-	 * A page with items in the cart is kept out of page caches, without blocking
-	 * the browser's back/forward cache.
+	 * A page with items in the cart is kept out of page caches, and the browser's
+	 * Back button loads it again.
 	 *
 	 * @return void
 	 */
@@ -68,16 +68,26 @@ class CartPageHeaders extends EventsDataTest {
 	}
 
 	/**
-	 * A `no-store` that was already there, such as for logged-in shoppers and on
-	 * password protected posts, is kept.
+	 * The cart and checkout pages only get `no-store` when it was already there, such
+	 * as for logged-in shoppers.
+	 *
+	 * @testWith ["woocommerce_is_cart"]
+	 *           ["woocommerce_is_checkout"]
+	 *
+	 * @param string $page_filter Filter that marks the page as the cart or checkout page.
 	 *
 	 * @return void
 	 */
-	public function test_existing_no_store_is_kept() {
+	public function test_cart_and_checkout_pages_only_keep_an_existing_no_store( string $page_filter ) {
 		WC()->cart->add_to_cart( $this->get_product()->get_id() );
+		add_filter( $page_filter, '__return_true' );
 
 		$this->assertSame(
-			self::NOT_CACHED . ', no-store',
+			'Cache-Control: no-cache, must-revalidate, max-age=0, private',
+			$this->gtag->get_cart_page_cache_header( [ 'Cache-Control: no-cache, private' ] )
+		);
+		$this->assertSame(
+			self::NOT_CACHED,
 			$this->gtag->get_cart_page_cache_header( [ 'cache-control: private, no-store', 'Cache-Control: max-age=600' ] )
 		);
 	}

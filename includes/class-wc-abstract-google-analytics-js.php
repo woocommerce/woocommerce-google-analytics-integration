@@ -173,6 +173,8 @@ abstract class WC_Abstract_Google_Analytics_JS {
 	/**
 	 * Get the caching header for a page that prints cart data.
 	 *
+	 * @internal
+	 *
 	 * @since x.x.x
 	 *
 	 * @param string[] $headers Headers set so far.
@@ -184,10 +186,10 @@ abstract class WC_Abstract_Google_Analytics_JS {
 			return '';
 		}
 
-		// `no-store` stops instant back/forward navigation, so only keep it where it already was.
-		$no_store = preg_grep( '/^Cache-Control:.*no-store/i', $headers ) ? ', no-store' : '';
+		// Without `no-store`, Back can show an old cart. WooCommerce leaves it out for guests on the cart and checkout pages.
+		$no_store = ( ! is_cart() && ! is_checkout() ) || preg_grep( '/^Cache-Control:.*no-store/i', $headers );
 
-		return 'Cache-Control: no-cache, must-revalidate, max-age=0, private' . $no_store;
+		return 'Cache-Control: no-cache, must-revalidate, max-age=0, private' . ( $no_store ? ', no-store' : '' );
 	}
 
 	/**

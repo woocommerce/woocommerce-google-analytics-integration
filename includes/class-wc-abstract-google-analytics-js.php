@@ -674,6 +674,12 @@ abstract class WC_Abstract_Google_Analytics_JS {
 		return array(
 			'id'          => $order_id,
 			'affiliation' => get_bloginfo( 'name' ),
+			'coupons'     => array_map(
+				function ( $code ) {
+					return [ 'code' => $code ];
+				},
+				array_values( $order->get_coupon_codes() )
+			),
 			'totals'      => array(
 				'currency_code'       => $order->get_currency(),
 				'currency_minor_unit' => wc_get_price_decimals(),

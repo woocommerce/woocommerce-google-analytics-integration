@@ -247,6 +247,7 @@ export const purchase = ( { order } ) => {
 		transaction_id: order.id,
 		affiliation: order.affiliation,
 		currency: order.totals.currency_code,
+		...getCartCoupon( order ),
 		value: formatPrice( getItemsValue( order ), minorUnit ),
 		tax: formatPrice( order.totals.tax_total, minorUnit ),
 		shipping: formatPrice( order.totals.shipping_total, minorUnit ),

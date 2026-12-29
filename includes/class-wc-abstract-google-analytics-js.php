@@ -300,7 +300,7 @@ abstract class WC_Abstract_Google_Analytics_JS {
 			'items'   => $items,
 			'coupons' => array_map(
 				function ( $code ) {
-					return [ 'code' => $code ];
+					return array( 'code' => $code );
 				},
 				array_values( $cart->get_applied_coupons() )
 			),
@@ -676,7 +676,7 @@ abstract class WC_Abstract_Google_Analytics_JS {
 			'affiliation' => get_bloginfo( 'name' ),
 			'coupons'     => array_map(
 				function ( $code ) {
-					return array( 'code' => $code );
+					return [ 'code' => $code ];
 				},
 				array_values( $order->get_coupon_codes() )
 			),

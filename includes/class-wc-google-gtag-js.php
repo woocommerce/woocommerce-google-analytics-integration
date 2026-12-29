@@ -292,7 +292,15 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 
 		wp_enqueue_script( $this->script_handle );
 
-		// Track 404 pages only when the merchant has enabled 404 tracking.
+		$this->add_404_event();
+	}
+
+	/**
+	 * Add the 404 tracking event when enabled.
+	 *
+	 * @return void
+	 */
+	private function add_404_event(): void {
 		if (
 			! $this->is_404_event_added &&
 			'yes' === $this->get_setting( 'ga_404_tracking_enabled' ) &&
@@ -767,8 +775,19 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			// settings before the integration supplied the real ones. Rehydrate so later
 			// reads (e.g. enabled events, product identifier) reflect the current settings,
 			// and re-register the scripts so the baked-in ga_id / config match them too.
-			self::$instance->settings = $settings;
-			self::$instance->register_scripts();
+			$instance = self::$instance;
+
+			if ( $instance instanceof self ) {
+				$was_404_event_added = $instance->is_404_event_added;
+				$instance->settings  = $settings;
+				$instance->register_scripts();
+
+				// Restore the 404 event removed during script re-registration.
+				if ( $was_404_event_added ) {
+					$instance->is_404_event_added = false;
+					$instance->add_404_event();
+				}
+			}
 		}
 
 		return self::$instance;

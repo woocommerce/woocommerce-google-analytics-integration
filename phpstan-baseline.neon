@@ -126,11 +126,6 @@ parameters:
 			count: 1
 			path: includes/class-wc-google-gtag-js.php
 
-		-
-			message: '#^Call to an undefined method WC_Abstract_Google_Analytics_JS\:\:register_scripts\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: includes/class-wc-google-gtag-js.php
 
 		-
 			message: '#^Cannot assign offset string to string\.$#'

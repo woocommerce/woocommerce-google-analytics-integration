@@ -427,17 +427,51 @@ class WCGoogleGtagJS extends EventsDataTest {
 		$this->reset_gtag_instance();
 		wp_deregister_script( 'google-tag-manager' );
 
-		// Bootstrap with empty settings: the GTM URL carries no measurement id.
-		WC_Google_Gtag_JS::get_instance();
-		$this->assertStringNotContainsString( 'id=G-', wp_scripts()->registered['google-tag-manager']->src );
+		$this->go_to( '/?p=999999999' );
+		$this->assertTrue( is_404() );
 
-		// The integration later supplies the real settings.
-		WC_Google_Gtag_JS::get_instance( array( 'ga_id' => 'G-1234567890' ) );
+		// Bootstrap with 404 tracking enabled but without a measurement ID.
+		$gtag = WC_Google_Gtag_JS::get_instance(
+			array( 'ga_404_tracking_enabled' => 'yes' )
+		);
+
+		$this->assertStringNotContainsString(
+			'id=G-',
+			wp_scripts()->registered['google-tag-manager']->src
+		);
+
+		// Queue the 404 event before the instance is rehydrated.
+		$gtag->enqueue_tracker();
+
+		$inline_before = implode(
+			"\\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertStringContainsString( 'page_not_found', $inline_before );
+
+		// Rehydration must restore the previously queued event.
+		WC_Google_Gtag_JS::get_instance(
+			array(
+				'ga_id'                   => 'G-1234567890',
+				'ga_404_tracking_enabled' => 'yes',
+			)
+		);
 
 		$this->assertStringContainsString(
 			'id=G-1234567890',
-			wp_scripts()->registered['google-tag-manager']->src,
-			'Rehydration should re-register the gtag script with the new ga_id'
+			wp_scripts()->registered['google-tag-manager']->src
+		);
+
+		$inline_after = implode(
+			"\\n",
+			(array) wp_scripts()->get_data( $gtag->gtag_script_handle, 'after' )
+		);
+
+		$this->assertSame(
+			1,
+			substr_count( $inline_after, 'page_not_found' ),
+			'Rehydration should preserve the 404 event exactly once.'
 		);
 	}
 

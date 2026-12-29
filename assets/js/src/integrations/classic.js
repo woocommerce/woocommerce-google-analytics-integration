@@ -114,6 +114,36 @@ export const getCartQuantityChange = ( previousQuantity, newQuantity ) => {
 };
 
 /**
+ * Find the added product in the AJAX add-to-cart response. Needed when the page
+ * has no data for it, such as a product that a filter loaded later.
+ *
+ * @param {Object} fragments The fragments of the `added_to_cart` event.
+ * @param {number} productID Product ID of the clicked button.
+ * @return {Object|undefined} The product, with the quantity that was added.
+ */
+export const getProductFromFragments = ( fragments, productID ) => {
+	let addedProducts;
+
+	try {
+		addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
+	} catch {
+		// Another extension fired the event with its own fragments, or with none.
+		return undefined;
+	}
+
+	if ( ! Array.isArray( addedProducts ) ) {
+		return undefined;
+	}
+
+	return (
+		getProductFromID( productID, addedProducts ) ??
+		// The button of a variation has the ID of the variation, but the product
+		// data has the ID of its parent.
+		( addedProducts.length === 1 ? addedProducts[ 0 ] : undefined )
+	);
+};
+
+/**
  * The Google Analytics integration for classic WooCommerce pages
  * triggers events using three different methods.
  *
@@ -311,8 +341,15 @@ export function classicTracking(
 				? product
 				: getProductFromID( productID, products, cart );
 
-		// Confirm we found a product to handle.
 		if ( ! productToHandle ) {
+			const addedProduct = getProductFromFragments(
+				fragments,
+				productID
+			);
+
+			if ( addedProduct ) {
+				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
+			}
 			return;
 		}
 

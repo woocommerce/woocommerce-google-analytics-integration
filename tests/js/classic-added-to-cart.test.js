@@ -1,5 +1,5 @@
 /**
- * Unit tests for the quantity the classic `added_to_cart` handler reports.
+ * Unit tests for the product and quantity the classic `added_to_cart` handler reports.
  * Run with `pnpm run test:js`.
  */
 
@@ -50,18 +50,19 @@ beforeEach( () => {
 /**
  * Fire `added_to_cart` for a button and return the item sent to GA4.
  *
- * @param {Object} data    Tracking data of the page.
- * @param {Object} dataset The button's data attributes.
+ * @param {Object} data        Tracking data of the page.
+ * @param {Object} dataset     The button's data attributes.
+ * @param {Object} [fragments] The fragments of the AJAX response.
  * @return {Object|undefined} The GA4 item.
  */
-const addToCart = ( data, dataset ) => {
+const addToCart = ( data, dataset, fragments = {} ) => {
 	const sent = [];
 	classicTracking(
 		( name ) => ( payload ) => sent.push( { name, payload } ),
 		data
 	);
 	listeners.added_to_cart( {
-		detail: [ {}, 'hash', [ { dataset } ] ],
+		detail: [ fragments, 'hash', [ { dataset } ] ],
 	} );
 
 	assert.ok( sent.length <= 1 );
@@ -104,4 +105,43 @@ test( 'does not report the units that were in the cart before', () => {
 
 	assert.equal( item.quantity, 1 );
 	assert.equal( Number( item.price ), 10 );
+} );
+
+test( 'reports a product the page has no data for from the AJAX response', () => {
+	const item = addToCart(
+		{ products: [ { ...listProduct, id: 99 } ] },
+		{ product_id: '12', quantity: '2' },
+		{
+			'#ga4w-added-to-cart': JSON.stringify( [
+				{ ...listProduct, id: 7, name: 'Bundled item', quantity: 1 },
+				{ ...listProduct, quantity: 2 },
+			] ),
+		}
+	);
+
+	assert.equal( item.item_name, 'Mug' );
+	assert.equal( item.quantity, 2 );
+	assert.equal( Number( item.price ), 10 );
+} );
+
+test( 'reports a variation, whose button has another ID than the product data', () => {
+	const item = addToCart(
+		{ products: [] },
+		{ product_id: '34' },
+		{
+			'#ga4w-added-to-cart': JSON.stringify( [
+				{ ...listProduct, quantity: 1, variation: 'size: L' },
+			] ),
+		}
+	);
+
+	assert.equal( item.item_id, 12 );
+	assert.equal( item.item_variant, 'size: L' );
+} );
+
+test( 'sends nothing for an unknown product when the response has no data', () => {
+	assert.equal(
+		addToCart( { products: [] }, { product_id: '12' } ),
+		undefined
+	);
 } );

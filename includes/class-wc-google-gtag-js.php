@@ -288,13 +288,11 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 		wp_enqueue_script( 'google-tag-manager' );
 
 		// tracker.js needs to be executed ASAP, the remaining bits for main.js could be deferred,
-
 		// but to reduce the traffic, we ship it all together.
 
 		wp_enqueue_script( $this->script_handle );
 
 		// Track 404 pages only when the merchant has enabled 404 tracking.
-
 		if (
 			! $this->is_404_event_added &&
 			'yes' === $this->get_setting( 'ga_404_tracking_enabled' ) &&
@@ -303,23 +301,7 @@ class WC_Google_Gtag_JS extends WC_Abstract_Google_Analytics_JS {
 			wp_add_inline_script(
 				$this->gtag_script_handle,
 				sprintf(
-					'%s( "event", "404_not_found", ( function () {
-									var redactedUrlConfig =
-										window.wcGoogleAnalyticsIntegration &&
-										window.wcGoogleAnalyticsIntegration.redactGtagConfig
-											? window.wcGoogleAnalyticsIntegration.redactGtagConfig( {} )
-											: {};
-
-									var pageUrl = new URL(
-										redactedUrlConfig.page_location || document.location.href
-									);
-
-									return {
-										"event_category": "error",
-										"event_label": "page: " + pageUrl.pathname + pageUrl.search +
-											" referrer: " + ( redactedUrlConfig.page_referrer || document.referrer )
-									};
-								} )() );',
+					'%s( "event", "page_not_found" );',
 					esc_js( $this->tracker_function_name() )
 				),
 				'after'

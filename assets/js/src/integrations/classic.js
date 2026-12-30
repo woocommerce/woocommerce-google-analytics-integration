@@ -116,47 +116,50 @@ export const getCartQuantityChange = ( previousQuantity, newQuantity ) => {
 };
 
 /**
- * Find the added product in the AJAX add-to-cart response.
+ * Find the added products in the AJAX add-to-cart response.
  *
  * @param {Object} fragments The fragments of the `added_to_cart` event.
- * @param {number} productID Product ID of the clicked button.
- * @return {Object|undefined} The product, with the quantity that was added.
+ * @param {number} productID Product ID of the clicked button, or `NaN` without a button.
+ * @return {Object[]} The product of the button, or every product without a button.
  */
-export const getProductFromFragments = ( fragments, productID ) => {
+export const getProductsFromFragments = ( fragments, productID ) => {
 	let addedProducts;
 
 	try {
 		addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
 	} catch {
 		// Another extension fired the event with its own fragments, or with none.
-		return undefined;
+		return [];
 	}
 
 	if ( ! Array.isArray( addedProducts ) ) {
-		return undefined;
+		return [];
 	}
 
-	return (
-		addedProducts.find( ( { id } ) => id === productID ) ??
-		// The button of a variation has the ID of the variation, but the product
-		// data has the ID of its parent.
-		( addedProducts.length === 1 ? addedProducts[ 0 ] : undefined )
-	);
+	// The button of a variation has the ID of the variation, but the product
+	// data has the ID of its parent.
+	if ( Number.isNaN( productID ) || addedProducts.length === 1 ) {
+		return addedProducts;
+	}
+
+	return addedProducts.filter( ( { id } ) => id === productID ).slice( 0, 1 );
 };
 
 /**
  * Remember the last add sent from this page. With the redirect to the cart on,
  * the server saves that add for the next page too.
  *
- * @param {string|undefined} addId The ID of the add. Only set with that redirect on.
+ * @param {Object[]} addedProducts The sent products. They only have an ID with that redirect on.
  */
-const rememberSentAdd = ( addId ) => {
-	if ( ! addId ) {
+const rememberSentAdd = ( addedProducts ) => {
+	const addIds = addedProducts.map( ( { add_id: addId } ) => addId );
+
+	if ( ! addIds[ 0 ] ) {
 		return;
 	}
 
 	try {
-		window.localStorage.setItem( sentAddKey, addId );
+		window.localStorage.setItem( sentAddKey, addIds.join() );
 	} catch {
 		// Storage is blocked, so the next page sends the add again.
 	}
@@ -164,7 +167,10 @@ const rememberSentAdd = ( addId ) => {
 
 const wasAddSent = ( { add_id: addId } ) => {
 	try {
-		return !! addId && window.localStorage.getItem( sentAddKey ) === addId;
+		return (
+			!! addId &&
+			!! window.localStorage.getItem( sentAddKey )?.includes( addId )
+		);
 	} catch {
 		return false;
 	}
@@ -358,11 +364,16 @@ export function classicTracking(
 		);
 
 		// Only the response knows the quantity and variation that were added.
-		const addedProduct = getProductFromFragments( fragments, productID );
+		const responseProducts = getProductsFromFragments(
+			fragments,
+			productID
+		);
 
-		if ( addedProduct ) {
-			getEventHandler( 'add_to_cart' )( { product: addedProduct } );
-			rememberSentAdd( addedProduct.add_id );
+		if ( responseProducts.length ) {
+			responseProducts.forEach( ( addedProduct ) => {
+				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
+			} );
+			rememberSentAdd( responseProducts );
 			return;
 		}
 

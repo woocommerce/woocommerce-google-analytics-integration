@@ -198,24 +198,18 @@ test( 'reports the quantity that was added when the button has another one', () 
 	assert.equal( Number( item.price ), 10 );
 } );
 
-test( 'sends the added product, not the one of the page, when there is no button', () => {
+test( 'sends every added product, not the one of the page, when there is no button', () => {
 	const sent = [];
-	const [ addedProduct ] = savedProducts;
 	classicTracking(
 		() =>
 			( { product } ) =>
 				sent.push( product.name ),
 		{ product: { ...listProduct, id: 99, name: 'Page product' } }
 	);
-	listeners.added_to_cart( {
-		detail: [
-			{ '#ga4w-added-to-cart': JSON.stringify( [ addedProduct ] ) },
-			'hash',
-		],
-	} );
+	listeners.added_to_cart( { detail: [ savedFragments, 'hash' ] } );
 
-	assert.deepEqual( sent, [ 'Mug' ] );
-	assert.deepEqual( openNextPage( [ addedProduct ] ), [] );
+	assert.deepEqual( sent, [ 'Mug', 'Gift' ] );
+	assert.deepEqual( openNextPage( savedProducts ), [] );
 } );
 
 test( 'sends the events when the browser blocks storage', () => {

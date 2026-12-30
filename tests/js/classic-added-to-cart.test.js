@@ -34,7 +34,15 @@ let listeners;
 
 beforeEach( () => {
 	listeners = {};
-	globalThis.window = {};
+	const stored = {};
+	globalThis.window = {
+		localStorage: {
+			getItem: ( key ) => stored[ key ] ?? null,
+			setItem: ( key, value ) => {
+				stored[ key ] = value;
+			},
+		},
+	};
 	globalThis.document = {
 		body: {
 			addEventListener: ( name, listener ) => {
@@ -137,6 +145,80 @@ test( 'reports a variation, whose button has another ID than the product data', 
 
 	assert.equal( item.item_id, 12 );
 	assert.equal( item.item_variant, 'size: L' );
+} );
+
+/**
+ * Load a page that has products saved from an earlier add to cart request.
+ *
+ * @param {Object[]} products The saved products.
+ * @return {string[]} The `add_id` of each product sent to GA4.
+ */
+const openNextPage = ( products ) => {
+	const sent = [];
+	classicTracking(
+		() =>
+			( { product } ) =>
+				sent.push( product.add_id ),
+		{ events: [ 'add_to_cart' ], added_to_cart: products }
+	);
+	return sent;
+};
+
+const savedProducts = [
+	{ ...listProduct, quantity: 1, add_id: 'first' },
+	{ ...listProduct, id: 7, name: 'Gift', quantity: 1, add_id: 'second' },
+];
+const savedFragments = {
+	'#ga4w-added-to-cart': JSON.stringify( savedProducts ),
+};
+
+[
+	[ 'the page knows', [ listProduct ] ],
+	[ 'the page has no data for', [] ],
+].forEach( ( [ name, products ] ) => {
+	test( `the next page skips a sent product ${ name }, and sends the rest`, () => {
+		assert.ok(
+			addToCart( { products }, { product_id: '12' }, savedFragments )
+		);
+		assert.deepEqual( openNextPage( savedProducts ), [ 'second' ] );
+	} );
+} );
+
+test( 'sends the added product, not the one of the page, when there is no button', () => {
+	const sent = [];
+	const [ addedProduct ] = savedProducts;
+	classicTracking(
+		() =>
+			( { product } ) =>
+				sent.push( product.name ),
+		{ product: { ...listProduct, id: 99, name: 'Page product' } }
+	);
+	listeners.added_to_cart( {
+		detail: [
+			{ '#ga4w-added-to-cart': JSON.stringify( [ addedProduct ] ) },
+			'hash',
+		],
+	} );
+
+	assert.deepEqual( sent, [ 'Mug' ] );
+	assert.deepEqual( openNextPage( [ addedProduct ] ), [] );
+} );
+
+test( 'sends the events when the browser blocks storage', () => {
+	Object.defineProperty( window, 'localStorage', {
+		get() {
+			throw new Error( 'SecurityError' );
+		},
+	} );
+
+	assert.ok(
+		addToCart(
+			{ products: [ listProduct ] },
+			{ product_id: '12' },
+			savedFragments
+		)
+	);
+	assert.deepEqual( openNextPage( savedProducts ), [ 'first', 'second' ] );
 } );
 
 test( 'sends nothing for an unknown product when the response has no data', () => {

@@ -251,6 +251,36 @@ class AddToCartRedirectSurvival extends EventsDataTest {
 		$this->assertCount( 1, $added );
 		$this->assertSame( $product->get_id(), $added[0]['id'] );
 		$this->assertSame( 3, $added[0]['quantity'] );
+		$this->assertArrayNotHasKey( 'add_id', $added[0], 'Only the redirect to the cart needs an ID' );
+	}
+
+	/**
+	 * The response and the next page carry the same ID for an add, so the browser
+	 * can tell that it already sent the event. Every add has its own ID.
+	 *
+	 * @return void
+	 */
+	public function test_an_add_has_the_same_id_in_the_response_and_on_the_next_page() {
+		update_option( 'woocommerce_cart_redirect_after_add', 'yes' );
+
+		$gtag    = new WC_Google_Gtag_JS(
+			[
+				'ga_product_identifier'     => 'product_id',
+				'ga_event_tracking_enabled' => 'yes',
+			]
+		);
+		$product = WC_Helper_Product::create_simple_product();
+
+		$gtag->capture_added_to_cart( 'mock-key', $product->get_id(), 1, 0, [] );
+		$gtag->capture_added_to_cart( 'mock-key', $product->get_id(), 1, 0, [] );
+		$gtag->persist_added_to_cart_for_ajax_redirect();
+		$fragments = $gtag->add_added_to_cart_fragment( [] );
+		$this->gtag->restore_added_to_cart_from_session();
+
+		$sent_ids = array_column( json_decode( $fragments['#ga4w-added-to-cart'], true ), 'add_id' );
+
+		$this->assertCount( 2, array_unique( $sent_ids ) );
+		$this->assertSame( $sent_ids, array_column( $this->script_data()['added_to_cart'], 'add_id' ) );
 	}
 
 	/**

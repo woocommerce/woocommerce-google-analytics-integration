@@ -9,6 +9,7 @@ const checkoutPaymentMethodSelector = 'input[name="payment_method"]';
 const checkoutShippingMethodSelector =
 	'input[name^="shipping_method"], select[name^="shipping_method"]';
 const checkoutCartSelector = '#ga4w-checkout-cart';
+const sentAddKey = 'ga4w-sent-add';
 const classicCartItemSelector =
 	'.woocommerce-cart-form .woocommerce-cart-form__cart-item, .woocommerce-cart-form .cart_item';
 
@@ -145,6 +146,32 @@ export const getProductFromFragments = ( fragments, productID ) => {
 };
 
 /**
+ * Remember the last add sent from this page. With the redirect to the cart on,
+ * the server saves that add for the next page too.
+ *
+ * @param {Object|undefined} addedProduct The product from the AJAX response.
+ */
+const rememberSentAdd = ( addedProduct ) => {
+	if ( ! addedProduct?.add_id ) {
+		return;
+	}
+
+	try {
+		window.localStorage.setItem( sentAddKey, addedProduct.add_id );
+	} catch {
+		// Storage is blocked, so the next page sends the add again.
+	}
+};
+
+const wasAddSent = ( { add_id: addId } ) => {
+	try {
+		return !! addId && window.localStorage.getItem( sentAddKey ) === addId;
+	} catch {
+		return false;
+	}
+};
+
+/**
  * The Google Analytics integration for classic WooCommerce pages
  * triggers events using three different methods.
  *
@@ -242,9 +269,11 @@ export function classicTracking(
 				: [ addedToCart ];
 
 			addedProducts.filter( Boolean ).forEach( ( productToHandle ) => {
-				getEventHandler( eventName )( {
-					product: productToHandle,
-				} );
+				if ( ! wasAddSent( productToHandle ) ) {
+					getEventHandler( eventName )( {
+						product: productToHandle,
+					} );
+				}
 			} );
 		} else {
 			getEventHandler( eventName )( {
@@ -328,20 +357,22 @@ export function classicTracking(
 		const productID = parseInt(
 			buttonElement?.dataset.product_id || buttonElement?.value
 		);
+		const addedProduct = getProductFromFragments( fragments, productID );
 
 		if ( Number.isNaN( productID ) ) {
-			const fallback = addedToCart ?? product;
+			const fallback = addedProduct ?? addedToCart ?? product;
 
 			if ( fallback ) {
 				const addedProducts = Array.isArray( fallback )
 					? fallback
 					: [ fallback ];
 
-				addedProducts.filter( Boolean ).forEach( ( addedProduct ) => {
+				addedProducts.filter( Boolean ).forEach( ( item ) => {
 					getEventHandler( 'add_to_cart' )( {
-						product: addedProduct,
+						product: item,
 					} );
 				} );
+				rememberSentAdd( addedProduct );
 				return;
 			}
 
@@ -359,13 +390,9 @@ export function classicTracking(
 				: getProductFromID( productID, products, cart );
 
 		if ( ! productToHandle ) {
-			const addedProduct = getProductFromFragments(
-				fragments,
-				productID
-			);
-
 			if ( addedProduct ) {
 				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
+				rememberSentAdd( addedProduct );
 			}
 			return;
 		}
@@ -378,6 +405,7 @@ export function classicTracking(
 				parseQuantity( buttonElement?.dataset?.quantity, 1 )
 			),
 		} );
+		rememberSentAdd( addedProduct );
 	}
 
 	// Behavior change vs. older versions: we no longer assign `document.body.onadded_to_cart`

@@ -251,6 +251,7 @@ class AddToCartRedirectSurvival extends EventsDataTest {
 		$this->assertCount( 1, $added );
 		$this->assertSame( $product->get_id(), $added[0]['id'] );
 		$this->assertSame( 3, $added[0]['quantity'] );
+		$this->assertSame( get_woocommerce_currency(), $added[0]['prices']['currency_code'], 'The page can show another currency' );
 		$this->assertArrayNotHasKey( 'add_id', $added[0], 'Only the redirect to the cart needs an ID' );
 	}
 

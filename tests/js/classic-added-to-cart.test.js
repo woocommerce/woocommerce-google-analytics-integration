@@ -172,16 +172,30 @@ const savedFragments = {
 	'#ga4w-added-to-cart': JSON.stringify( savedProducts ),
 };
 
-[
-	[ 'the page knows', [ listProduct ] ],
-	[ 'the page has no data for', [] ],
-].forEach( ( [ name, products ] ) => {
-	test( `the next page skips a sent product ${ name }, and sends the rest`, () => {
-		assert.ok(
-			addToCart( { products }, { product_id: '12' }, savedFragments )
-		);
-		assert.deepEqual( openNextPage( savedProducts ), [ 'second' ] );
-	} );
+test( 'the next page skips a sent product, and sends the rest', () => {
+	assert.ok(
+		addToCart(
+			{ products: [ listProduct ] },
+			{ product_id: '12' },
+			savedFragments
+		)
+	);
+	assert.deepEqual( openNextPage( savedProducts ), [ 'second' ] );
+} );
+
+test( 'reports the quantity that was added when the button has another one', () => {
+	const item = addToCart(
+		{ products: [ listProduct ] },
+		{ product_id: '12', quantity: '1' },
+		{
+			'#ga4w-added-to-cart': JSON.stringify( [
+				{ ...listProduct, quantity: 2 },
+			] ),
+		}
+	);
+
+	assert.equal( item.quantity, 2 );
+	assert.equal( Number( item.price ), 10 );
 } );
 
 test( 'sends the added product, not the one of the page, when there is no button', () => {

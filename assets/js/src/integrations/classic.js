@@ -116,8 +116,7 @@ export const getCartQuantityChange = ( previousQuantity, newQuantity ) => {
 };
 
 /**
- * Find the added product in the AJAX add-to-cart response. Needed when the page
- * has no data for it, such as a product that a filter loaded later.
+ * Find the added product in the AJAX add-to-cart response.
  *
  * @param {Object} fragments The fragments of the `added_to_cart` event.
  * @param {number} productID Product ID of the clicked button.
@@ -138,7 +137,7 @@ export const getProductFromFragments = ( fragments, productID ) => {
 	}
 
 	return (
-		getProductFromID( productID, addedProducts ) ??
+		addedProducts.find( ( { id } ) => id === productID ) ??
 		// The button of a variation has the ID of the variation, but the product
 		// data has the ID of its parent.
 		( addedProducts.length === 1 ? addedProducts[ 0 ] : undefined )
@@ -149,15 +148,15 @@ export const getProductFromFragments = ( fragments, productID ) => {
  * Remember the last add sent from this page. With the redirect to the cart on,
  * the server saves that add for the next page too.
  *
- * @param {Object|undefined} addedProduct The product from the AJAX response.
+ * @param {string|undefined} addId The ID of the add. Only set with that redirect on.
  */
-const rememberSentAdd = ( addedProduct ) => {
-	if ( ! addedProduct?.add_id ) {
+const rememberSentAdd = ( addId ) => {
+	if ( ! addId ) {
 		return;
 	}
 
 	try {
-		window.localStorage.setItem( sentAddKey, addedProduct.add_id );
+		window.localStorage.setItem( sentAddKey, addId );
 	} catch {
 		// Storage is blocked, so the next page sends the add again.
 	}
@@ -357,10 +356,18 @@ export function classicTracking(
 		const productID = parseInt(
 			buttonElement?.dataset.product_id || buttonElement?.value
 		);
+
+		// Only the response knows the quantity and variation that were added.
 		const addedProduct = getProductFromFragments( fragments, productID );
 
+		if ( addedProduct ) {
+			getEventHandler( 'add_to_cart' )( { product: addedProduct } );
+			rememberSentAdd( addedProduct.add_id );
+			return;
+		}
+
 		if ( Number.isNaN( productID ) ) {
-			const fallback = addedProduct ?? addedToCart ?? product;
+			const fallback = addedToCart ?? product;
 
 			if ( fallback ) {
 				const addedProducts = Array.isArray( fallback )
@@ -372,7 +379,6 @@ export function classicTracking(
 						product: item,
 					} );
 				} );
-				rememberSentAdd( addedProduct );
 				return;
 			}
 
@@ -390,10 +396,6 @@ export function classicTracking(
 				: getProductFromID( productID, products, cart );
 
 		if ( ! productToHandle ) {
-			if ( addedProduct ) {
-				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
-				rememberSentAdd( addedProduct );
-			}
 			return;
 		}
 
@@ -405,7 +407,6 @@ export function classicTracking(
 				parseQuantity( buttonElement?.dataset?.quantity, 1 )
 			),
 		} );
-		rememberSentAdd( addedProduct );
 	}
 
 	// Behavior change vs. older versions: we no longer assign `document.body.onadded_to_cart`

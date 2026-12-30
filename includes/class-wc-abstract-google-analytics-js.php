@@ -68,6 +68,10 @@ abstract class WC_Abstract_Google_Analytics_JS {
 	 * @return void
 	 */
 	public function attach_event_data(): void {
+		// Twice, because on `template_redirect` plugins can print their own page, fill the cart or change headers.
+		add_action( 'wp', array( $this, 'prevent_cart_page_caching' ), PHP_INT_MAX );
+		add_action( 'template_redirect', array( $this, 'prevent_cart_page_caching' ), PHP_INT_MAX );
+
 		add_action(
 			'wp_head',
 			function () {
@@ -144,6 +148,64 @@ abstract class WC_Abstract_Google_Analytics_JS {
 				}
 			}
 		);
+	}
+
+	/**
+	 * Keep pages that print cart data out of page caches.
+	 *
+	 * @since x.x.x
+	 *
+	 * @return void
+	 */
+	public function prevent_cart_page_caching(): void {
+		$header = $this->get_cart_page_cache_header( headers_list() );
+
+		if ( ! $header ) {
+			return;
+		}
+
+		WC_Cache_Helper::set_nocache_constants();
+
+		if ( ! headers_sent() ) {
+			header( $header );
+		}
+	}
+
+	/**
+	 * Get the caching header for a page that prints cart data.
+	 *
+	 * @internal
+	 *
+	 * @since x.x.x
+	 *
+	 * @param string[] $headers Headers set so far.
+	 *
+	 * @return string Empty when the page prints no cart data.
+	 */
+	public function get_cart_page_cache_header( array $headers ): string {
+		if ( ! $this->has_cart_data() ) {
+			return '';
+		}
+
+		// Without `no-store`, Back can show an old cart. WooCommerce leaves it out for guests on the cart and checkout pages.
+		$no_store = ( ! is_cart() && ! is_checkout() ) || preg_grep( '/^Cache-Control:.*no-store/i', $headers );
+
+		return 'Cache-Control: no-cache, must-revalidate, max-age=0, private' . ( $no_store ? ', no-store' : '' );
+	}
+
+	/**
+	 * Whether the page will print cart data.
+	 *
+	 * @return bool
+	 */
+	private function has_cart_data(): bool {
+		$cart = WC()->cart;
+
+		if ( $cart && ( ! $cart->is_empty() || $cart->get_applied_coupons() ) ) {
+			return true;
+		}
+
+		return WC()->session && WC()->session->get( self::PENDING_ADDED_TO_CART_SESSION_KEY );
 	}
 
 	/**

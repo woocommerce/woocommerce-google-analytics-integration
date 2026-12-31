@@ -119,30 +119,17 @@ export const getCartQuantityChange = ( previousQuantity, newQuantity ) => {
  * Find the added products in the AJAX add-to-cart response.
  *
  * @param {Object} fragments The fragments of the `added_to_cart` event.
- * @param {number} productID Product ID of the clicked button, or `NaN` without a button.
- * @return {Object[]} The product of the button, or every product without a button.
+ * @return {Object[]} The products, with the quantity that was added.
  */
-export const getProductsFromFragments = ( fragments, productID ) => {
-	let addedProducts;
-
+export const getProductsFromFragments = ( fragments ) => {
 	try {
-		addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
+		const addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
+
+		return Array.isArray( addedProducts ) ? addedProducts : [];
 	} catch {
 		// Another extension fired the event with its own fragments, or with none.
 		return [];
 	}
-
-	if ( ! Array.isArray( addedProducts ) ) {
-		return [];
-	}
-
-	// The button of a variation has the ID of the variation, but the product
-	// data has the ID of its parent.
-	if ( Number.isNaN( productID ) || addedProducts.length === 1 ) {
-		return addedProducts;
-	}
-
-	return addedProducts.filter( ( { id } ) => id === productID ).slice( 0, 1 );
 };
 
 /**
@@ -356,18 +343,8 @@ export function classicTracking(
 	 * @param {HTMLElement[]} button    - An array of HTML elements representing the add to cart button.
 	 */
 	function handleAddedToCart( e, fragments, cartHash, button ) {
-		const buttonElement = button?.[ 0 ] ?? button;
-
-		// Get product ID from data attribute (archive pages) or value (single product pages).
-		const productID = parseInt(
-			buttonElement?.dataset.product_id || buttonElement?.value
-		);
-
 		// Only the response knows the quantity and variation that were added.
-		const responseProducts = getProductsFromFragments(
-			fragments,
-			productID
-		);
+		const responseProducts = getProductsFromFragments( fragments );
 
 		if ( responseProducts.length ) {
 			responseProducts.forEach( ( addedProduct ) => {
@@ -376,6 +353,13 @@ export function classicTracking(
 			rememberSentAdd( responseProducts );
 			return;
 		}
+
+		const buttonElement = button?.[ 0 ] ?? button;
+
+		// Get product ID from data attribute (archive pages) or value (single product pages).
+		const productID = parseInt(
+			buttonElement?.dataset.product_id || buttonElement?.value
+		);
 
 		if ( Number.isNaN( productID ) ) {
 			const fallback = addedToCart ?? product;

@@ -9,6 +9,7 @@ const checkoutPaymentMethodSelector = 'input[name="payment_method"]';
 const checkoutShippingMethodSelector =
 	'input[name^="shipping_method"], select[name^="shipping_method"]';
 const checkoutCartSelector = '#ga4w-checkout-cart';
+const sentAddKey = 'ga4w-sent-add';
 const classicCartItemSelector =
 	'.woocommerce-cart-form .woocommerce-cart-form__cart-item, .woocommerce-cart-form .cart_item';
 
@@ -115,33 +116,51 @@ export const getCartQuantityChange = ( previousQuantity, newQuantity ) => {
 };
 
 /**
- * Find the added product in the AJAX add-to-cart response. Needed when the page
- * has no data for it, such as a product that a filter loaded later.
+ * Find the added products in the AJAX add-to-cart response.
  *
  * @param {Object} fragments The fragments of the `added_to_cart` event.
- * @param {number} productID Product ID of the clicked button.
- * @return {Object|undefined} The product, with the quantity that was added.
+ * @return {Object[]} The products, with the quantity that was added.
  */
-export const getProductFromFragments = ( fragments, productID ) => {
-	let addedProducts;
-
+export const getProductsFromFragments = ( fragments ) => {
 	try {
-		addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
+		const addedProducts = JSON.parse( fragments[ '#ga4w-added-to-cart' ] );
+
+		return Array.isArray( addedProducts ) ? addedProducts : [];
 	} catch {
 		// Another extension fired the event with its own fragments, or with none.
-		return undefined;
+		return [];
+	}
+};
+
+/**
+ * Remember the last add sent from this page. With the redirect to the cart on,
+ * the server saves that add for the next page too.
+ *
+ * @param {Object[]} addedProducts The sent products. They only have an ID with that redirect on.
+ */
+const rememberSentAdd = ( addedProducts ) => {
+	const addIds = addedProducts.map( ( { add_id: addId } ) => addId );
+
+	if ( ! addIds[ 0 ] ) {
+		return;
 	}
 
-	if ( ! Array.isArray( addedProducts ) ) {
-		return undefined;
+	try {
+		window.localStorage.setItem( sentAddKey, addIds.join() );
+	} catch {
+		// Storage is blocked, so the next page sends the add again.
 	}
+};
 
-	return (
-		getProductFromID( productID, addedProducts ) ??
-		// The button of a variation has the ID of the variation, but the product
-		// data has the ID of its parent.
-		( addedProducts.length === 1 ? addedProducts[ 0 ] : undefined )
-	);
+const wasAddSent = ( { add_id: addId } ) => {
+	try {
+		return (
+			!! addId &&
+			!! window.localStorage.getItem( sentAddKey )?.includes( addId )
+		);
+	} catch {
+		return false;
+	}
 };
 
 /**
@@ -242,9 +261,11 @@ export function classicTracking(
 				: [ addedToCart ];
 
 			addedProducts.filter( Boolean ).forEach( ( productToHandle ) => {
-				getEventHandler( eventName )( {
-					product: productToHandle,
-				} );
+				if ( ! wasAddSent( productToHandle ) ) {
+					getEventHandler( eventName )( {
+						product: productToHandle,
+					} );
+				}
 			} );
 		} else {
 			getEventHandler( eventName )( {
@@ -322,6 +343,17 @@ export function classicTracking(
 	 * @param {HTMLElement[]} button    - An array of HTML elements representing the add to cart button.
 	 */
 	function handleAddedToCart( e, fragments, cartHash, button ) {
+		// Only the response knows the quantity and variation that were added.
+		const responseProducts = getProductsFromFragments( fragments );
+
+		if ( responseProducts.length ) {
+			responseProducts.forEach( ( addedProduct ) => {
+				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
+			} );
+			rememberSentAdd( responseProducts );
+			return;
+		}
+
 		const buttonElement = button?.[ 0 ] ?? button;
 
 		// Get product ID from data attribute (archive pages) or value (single product pages).
@@ -337,9 +369,9 @@ export function classicTracking(
 					? fallback
 					: [ fallback ];
 
-				addedProducts.filter( Boolean ).forEach( ( addedProduct ) => {
+				addedProducts.filter( Boolean ).forEach( ( item ) => {
 					getEventHandler( 'add_to_cart' )( {
-						product: addedProduct,
+						product: item,
 					} );
 				} );
 				return;
@@ -359,14 +391,6 @@ export function classicTracking(
 				: getProductFromID( productID, products, cart );
 
 		if ( ! productToHandle ) {
-			const addedProduct = getProductFromFragments(
-				fragments,
-				productID
-			);
-
-			if ( addedProduct ) {
-				getEventHandler( 'add_to_cart' )( { product: addedProduct } );
-			}
 			return;
 		}
 

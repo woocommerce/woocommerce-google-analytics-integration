@@ -34,7 +34,15 @@ let listeners;
 
 beforeEach( () => {
 	listeners = {};
-	globalThis.window = {};
+	const stored = {};
+	globalThis.window = {
+		localStorage: {
+			getItem: ( key ) => stored[ key ] ?? null,
+			setItem: ( key, value ) => {
+				stored[ key ] = value;
+			},
+		},
+	};
 	globalThis.document = {
 		body: {
 			addEventListener: ( name, listener ) => {
@@ -48,25 +56,31 @@ beforeEach( () => {
 } );
 
 /**
- * Fire `added_to_cart` for a button and return the item sent to GA4.
+ * Fire `added_to_cart` for a button and return the items sent to GA4.
  *
  * @param {Object} data        Tracking data of the page.
  * @param {Object} dataset     The button's data attributes.
  * @param {Object} [fragments] The fragments of the AJAX response.
- * @return {Object|undefined} The GA4 item.
+ * @return {Object[]} The GA4 items.
  */
-const addToCart = ( data, dataset, fragments = {} ) => {
+const addAllToCart = ( data, dataset, fragments = {} ) => {
 	const sent = [];
 	classicTracking(
-		( name ) => ( payload ) => sent.push( { name, payload } ),
+		() => ( payload ) => sent.push( ...formatAddToCart( payload ).items ),
 		data
 	);
 	listeners.added_to_cart( {
 		detail: [ fragments, 'hash', [ { dataset } ] ],
 	} );
 
+	return sent;
+};
+
+const addToCart = ( ...args ) => {
+	const sent = addAllToCart( ...args );
+
 	assert.ok( sent.length <= 1 );
-	return sent[ 0 ] && formatAddToCart( sent[ 0 ].payload ).items[ 0 ];
+	return sent[ 0 ];
 };
 
 test( 'reports the quantity of the button', () => {
@@ -113,7 +127,6 @@ test( 'reports a product the page has no data for from the AJAX response', () =>
 		{ product_id: '12', quantity: '2' },
 		{
 			'#ga4w-added-to-cart': JSON.stringify( [
-				{ ...listProduct, id: 7, name: 'Bundled item', quantity: 1 },
 				{ ...listProduct, quantity: 2 },
 			] ),
 		}
@@ -137,6 +150,107 @@ test( 'reports a variation, whose button has another ID than the product data', 
 
 	assert.equal( item.item_id, 12 );
 	assert.equal( item.item_variant, 'size: L' );
+} );
+
+/**
+ * Load a page that has products saved from an earlier add to cart request.
+ *
+ * @param {Object[]} products The saved products.
+ * @return {string[]} The `add_id` of each product sent to GA4.
+ */
+const openNextPage = ( products ) => {
+	const sent = [];
+	classicTracking(
+		() =>
+			( { product } ) =>
+				sent.push( product.add_id ),
+		{ events: [ 'add_to_cart' ], added_to_cart: products }
+	);
+	return sent;
+};
+
+const savedProducts = [
+	{ ...listProduct, quantity: 1, add_id: 'first' },
+	{ ...listProduct, id: 7, name: 'Gift', quantity: 1, add_id: 'second' },
+];
+const savedFragments = {
+	'#ga4w-added-to-cart': JSON.stringify( savedProducts ),
+};
+
+[
+	[ 'a product', '12' ],
+	[ 'a variation', '34' ],
+].forEach( ( [ name, productID ] ) => {
+	test( `the button of ${ name } also reports a free gift, and the next page skips both`, () => {
+		const items = addAllToCart(
+			{ products: [ listProduct ] },
+			{ product_id: productID },
+			savedFragments
+		);
+
+		assert.deepEqual(
+			items.map( ( item ) => item.item_name ),
+			[ 'Mug', 'Gift' ]
+		);
+		assert.deepEqual( openNextPage( savedProducts ), [] );
+	} );
+} );
+
+test( 'the next page sends a product that was not sent on the click', () => {
+	const [ sentProduct, laterProduct ] = savedProducts;
+	addToCart(
+		{ products: [ listProduct ] },
+		{ product_id: '12' },
+		{ '#ga4w-added-to-cart': JSON.stringify( [ sentProduct ] ) }
+	);
+
+	assert.deepEqual( openNextPage( [ laterProduct ] ), [ 'second' ] );
+} );
+
+test( 'reports the quantity that was added when the button has another one', () => {
+	const item = addToCart(
+		{ products: [ listProduct ] },
+		{ product_id: '12', quantity: '1' },
+		{
+			'#ga4w-added-to-cart': JSON.stringify( [
+				{ ...listProduct, quantity: 2 },
+			] ),
+		}
+	);
+
+	assert.equal( item.quantity, 2 );
+	assert.equal( Number( item.price ), 10 );
+} );
+
+test( 'sends every added product, not the one of the page, when there is no button', () => {
+	const sent = [];
+	classicTracking(
+		() =>
+			( { product } ) =>
+				sent.push( product.name ),
+		{ product: { ...listProduct, id: 99, name: 'Page product' } }
+	);
+	listeners.added_to_cart( { detail: [ savedFragments, 'hash' ] } );
+
+	assert.deepEqual( sent, [ 'Mug', 'Gift' ] );
+	assert.deepEqual( openNextPage( savedProducts ), [] );
+} );
+
+test( 'sends the events when the browser blocks storage', () => {
+	Object.defineProperty( window, 'localStorage', {
+		get() {
+			throw new Error( 'SecurityError' );
+		},
+	} );
+
+	const items = addAllToCart(
+		{ products: [ listProduct ] },
+		{ product_id: '12' },
+		savedFragments
+	);
+
+	assert.equal( items.length, 2 );
+	assert.deepEqual( openNextPage( savedProducts ), [ 'first', 'second' ] );
 } );
 
 test( 'sends nothing for an unknown product when the response has no data', () => {

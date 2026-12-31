@@ -599,6 +599,14 @@ abstract class WC_Abstract_Google_Analytics_JS {
 
 		$formatted = $this->get_formatted_product( $product, $variation_id, $variation, $quantity );
 
+		// The page that sends the event can be cached in another currency.
+		$formatted['prices']['currency_code'] = get_woocommerce_currency();
+
+		if ( 'yes' === get_option( 'woocommerce_cart_redirect_after_add' ) ) {
+			// Lets the next page skip an add the browser already sent.
+			$formatted['add_id'] = wp_generate_uuid4();
+		}
+
 		if ( null === $this->pending_added_to_cart ) {
 			$this->set_script_data( 'added_to_cart', $formatted );
 			$this->pending_added_to_cart = $formatted;
